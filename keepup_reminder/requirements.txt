@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic 
+python-dateutil 
+dateparser
+psutil
+pytz
+tzlocal
+requests

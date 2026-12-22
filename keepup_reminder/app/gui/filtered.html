@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Allow iframe embedding for Home Assistant Dashboard - headers set in server response -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: *; frame-ancestors *;">
+    <title>KeepUp Reminders - Filtered View</title>
+    <link rel="stylesheet" href="gui/style.css">
+    <script src="gui/modals.js"></script>
+    <script src="gui/filtered.js"></script>
+</head>
+<body style="width: 100%; max-width: 100%; overflow-x: hidden; box-sizing: border-box; margin: 0; padding: 0;">
+    <main id="filtered-root">
+        <div class="main-layout">
+            <div style="width: 100%; margin-left: 0;">
+                <section id="reminder-list-section">
+                    <div class="section-header">
+                        <h2 id="filtered-view-title">Filtered Reminders</h2>
+                        <div id="periodic-update-indicator" style="display:none; font-size: 0.8em; color: #666; margin-left: 10px;"></div>
+                    </div>
+                    <div class="quick-add-bar">
+                        <input type="text" id="quick-add-input" placeholder="Type a reminder..." />
+                        <div class="date-time-picker">
+                            <button type="button" id="date-time-btn" class="date-time-btn" title="Set due date/time">
+                                📅
+                            </button>
+                            <div id="date-time-dropdown" class="date-time-dropdown" style="display:none;">
+                                <div class="date-time-columns">
+                                    <!-- Left Column - Date -->
+                                    <div class="date-column">
+                                        <div class="date-time-section">
+                                            <label>Quick Options:</label>
+                                            <button type="button" class="quick-date-btn" data-days="0">Today</button>
+                                            <button type="button" class="quick-date-btn" data-days="1">Tomorrow</button>
+                                            <button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                        </div>
+                                        <div class="date-time-section">
+                                            <label>This Week:</label>
+                                            <button type="button" class="quick-date-btn" data-weekday="1">Mon</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="2">Tue</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="3">Wed</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="4">Thu</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="5">Fri</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="6">Sat</button>
+                                            <button type="button" class="quick-date-btn" data-weekday="0">Sun</button>
+                                        </div>
+                                        <div class="date-time-section">
+                                            <label>Custom Date:</label>
+                                            <input type="date" id="quick-add-date" />
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Right Column - Time -->
+                                    <div class="time-column">
+                                        <div class="date-time-section">
+                                            <label>Quick Time:</label>
+                                            <button type="button" class="quick-time-btn" data-minutes="15">15 min</button>
+                                            <button type="button" class="quick-time-btn" data-minutes="30">30 min</button>
+                                            <button type="button" class="quick-time-btn" data-minutes="60">1 hour</button>
+                                            <button type="button" class="quick-time-btn" data-minutes="120">2 hours</button>
+                                            <button type="button" class="quick-time-btn" data-minutes="720">12 hours</button>
+                                        </div>
+                                        <div class="date-time-section">
+                                            <label>Common Times:</label>
+                                            <button type="button" class="quick-time-btn" data-time="09:00">9 AM</button>
+                                            <button type="button" class="quick-time-btn" data-time="12:00">12 PM</button>
+                                            <button type="button" class="quick-time-btn" data-time="17:00">5 PM</button>
+                                            <button type="button" class="quick-time-btn" data-time="19:00">7 PM</button>
+                                        </div>
+                                        <div class="date-time-section">
+                                            <label>Custom Time:</label>
+                                            <input type="time" id="quick-add-time" placeholder="HH:MM" />
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Clear button spans both columns -->
+                                <div class="date-time-section clear-section">
+                                    <button type="button" id="clear-date-time-btn" class="clear-btn">Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="quick-add-btn" class="accent">Add</button>
+                    </div>
+                    <div id="filtered-reminder-list">
+                        <!-- Reminders will be loaded here -->
+                        <div id="filtered-reminder-error" style="display:none; color:#ff4d4f; margin:1em 0; font-weight:bold;"></div>
+                        <div id="filtered-reminder-loading" style="display:none; text-align:center; margin:1em 0;">
+                            <span>Loading more reminders...</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    
+    
+    <!-- filtered.js contains all necessary functionality for filtered pages -->
+</body>
+</html> 

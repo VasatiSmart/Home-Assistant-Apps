@@ -1,0 +1,2625 @@
+/*
+THEME SYSTEM:
+- .theme-light on <body>: light mode
+- .theme-dark on <body>: dark mode
+- No class: defaults to dark
+- Uses CSS variables for backgrounds, text, panels, accent
+*/
+:root {
+  --accent-color: #FF6F1F;
+  --theme-bg: #232526;
+  --theme-fg: #fff;
+  --panel-bg: #232526;
+  --panel-fg: #fff;
+}
+html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+body.theme-light {
+  --theme-bg: #fff;
+  --theme-fg: #232526;
+  --panel-bg: #f7f7f7;
+  --panel-fg: #232526;
+}
+body.theme-dark {
+  --theme-bg: #232526;
+  --theme-fg: #fff;
+  --panel-bg: #232526;
+  --panel-fg: #fff;
+}
+body, .main-layout, .modal-content, .sidebar-section, .filter-group, #filters-panel, #reminder-list-section, .quick-add-bar, .section-header, .reminder-card {
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.accent, button.accent, .quick-add-bar button, .section-header button, #clear-filters, .dropdown-toggle, .dropdown-content button {
+  background: var(--accent-color) !important;
+  color: #fff !important;
+  border: none;
+  border-radius: 6px;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+  cursor: pointer;
+}
+button:disabled, .accent:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+input[type="color"] {
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: var(--theme-bg);
+}
+/* Make sure modals and panels use theme colors */
+.modal-content, #settings-modal, #add-reminder-modal {
+  background: var(--panel-bg);
+  color: var(--panel-fg);
+}
+
+/* Dark mode base */
+body {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+header {
+    background: var(--panel-bg);
+    padding: 0.5rem 1rem;
+    text-align: center;
+    border-bottom: 2px solid var(--accent-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: var(--accent-color);
+    letter-spacing: 1px;
+}
+
+#header-datetime {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 1.15rem;
+    color: var(--accent-color);
+    font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    letter-spacing: 1px;
+    font-weight: 500;
+    pointer-events: none;
+    min-width: 0;
+}
+
+header .header-left {
+    flex: 0 0 auto;
+    text-align: left;
+    min-width: 0;
+}
+
+/* Logo and header layout */
+.header-logo-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.header-logo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    transition: filter 0.3s ease;
+    /* Ensure the SVG inherits the accent color */
+    color: var(--accent-color);
+}
+
+.header-logo:hover {
+    filter: brightness(1.1);
+}
+
+.header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+/* Responsive logo sizing */
+@media (max-width: 600px) {
+    .header-logo {
+        width: 36px;
+        height: 36px;
+    }
+    
+    .header-logo-title {
+        gap: 0.5rem;
+    }
+}
+
+.subtitle {
+    color: var(--accent-color);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+main {
+    max-width: 700px;
+    margin: 0.5rem auto;
+    padding: 1rem;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+    margin-top: 0.2rem;
+    border-bottom: 2px solid var(--accent-color);
+    padding-bottom: 0.5em;
+    padding-top: 0.2em;
+}
+
+.section-header h2 {
+    margin-right: 1.5rem;
+}
+
+#add-reminder-btn {
+    margin-left: 0;
+    margin-right: auto;
+}
+
+/* Highlight high priority, due soon, and overdue reminders */
+.reminder-card.high-priority:not(.completed) {
+    border-left: 5px solid var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-color)33;
+}
+.reminder-card.due-soon:not(.completed):not(.overdue) {
+    border-left: 5px solid var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-color)33;
+}
+.reminder-card.overdue:not(.completed) {
+    border-left: 5px solid var(--accent-color);
+    background: linear-gradient(90deg, var(--accent-color)33 0 16px, var(--theme-bg) 16px 100%);
+    box-shadow: 0 0 0 2px var(--accent-color)33;
+}
+.reminder-card.completed {
+    opacity: 0.6;
+    filter: grayscale(0.3);
+}
+
+button, .accent {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+    border: none;
+    border-radius: 6px;
+    padding: 0.6em 1.2em;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 4px var(--accent-color)26;
+}
+
+button:hover, .accent:hover, button:focus, .accent:focus {
+    background: var(--accent-color);
+    filter: brightness(1.15);
+    color: var(--theme-fg);
+    outline: none;
+}
+
+#main-content {
+    flex: 1 1 0;
+    margin: 0.5rem;
+    padding: 1rem;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: none;
+}
+
+/* Responsive */
+@media (max-width: 800px) {
+    main {
+        margin: 0.5rem;
+        padding: 0.5rem;
+    }
+    
+    header {
+        padding: 0.3rem 0.5rem;
+    }
+    
+    header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .subtitle {
+        font-size: 0.8rem;
+    }
+}
+
+.reminder-card {
+    background: var(--panel-bg);
+    border-left: 5px solid var(--accent-color);
+    margin-bottom: 1.2rem;
+    padding: 0.6rem 1.0rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.18);
+    transition: box-shadow 0.2s;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7em;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    border: 1px solid #444;
+    margin-bottom: 1em;
+}
+.reminder-card:hover {
+    box-shadow: 0 2px 12px var(--accent-color)1F;
+}
+.reminder-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--accent-color);
+    margin-bottom: 0.3rem;
+    flex: 1 1 auto;
+}
+.reminder-meta {
+    font-size: 0.95rem;
+    color: var(--accent-color);
+    margin-bottom: 0.5rem;
+    display: flex;
+    gap: 1.5em;
+}
+.reminder-desc {
+    color: var(--theme-fg);
+    font-size: 1.05rem;
+    margin-bottom: 0.2rem;
+}
+.loading, .empty, .error {
+    text-align: center;
+    margin: 2rem 0;
+    font-size: 1.1rem;
+}
+.error {
+    color: var(--accent-color);
+}
+
+#filter-bar {
+    display: flex;
+    gap: 1em;
+    align-items: center;
+    margin-bottom: 1.2rem;
+    flex-wrap: wrap;
+}
+#filter-bar select,
+#filter-bar input[type="text"],
+#filter-bar input[type="date"] {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.4em 0.8em;
+    font-size: 1rem;
+    min-width: 120px;
+    max-width: 180px;
+    outline: none;
+    transition: border 0.2s;
+    margin-right: 0.2em;
+}
+#filter-bar select:focus,
+#filter-bar input[type="text"]:focus,
+#filter-bar input[type="date"]:focus {
+    border: 1.5px solid var(--accent-color);
+}
+#filter-bar input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1) sepia(1) saturate(5) hue-rotate(-20deg);
+}
+#filter-bar input[type="date"] {
+    min-width: 0;
+    width: 130px;
+}
+#filter-bar button {
+    margin-left: 0.5em;
+    padding: 0.4em 1em;
+}
+@media (max-width: 600px) {
+    #filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5em;
+    }
+    #filter-bar select,
+    #filter-bar input[type="text"],
+    #filter-bar input[type="date"] {
+        max-width: 100%;
+        min-width: 0;
+        margin-right: 0;
+    }
+}
+
+.modal {
+    display: flex;
+    position: fixed;
+    z-index: 1000;
+    left: 0; top: 0; width: 100vw; height: 100vh;
+    background: rgba(24, 26, 27, 0.85);
+    align-items: center;
+    justify-content: center;
+}
+.modal-content {
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border-radius: 18px;
+    padding: 1.1rem 1.2rem 1rem 1.2rem;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+    max-width: 920px;
+    width: min(920px, calc(100vw - 1rem));
+    min-width: 0;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.08);
+}
+.close {
+    position: absolute;
+    top: 0.8rem;
+    right: 1rem;
+    font-size: 1.8rem;
+    color: var(--accent-color);
+    cursor: pointer;
+    font-weight: bold;
+    transition: color 0.2s;
+}
+.close:hover {
+    color: var(--accent-color);
+}
+.modal-subtitle {
+    margin: -0.2rem 0 1rem;
+    color: #8e8e8e;
+    font-size: 0.95rem;
+}
+.modal-form-feedback {
+    margin: 0 0 0.9rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 0.9rem;
+}
+.completion-modal-content {
+    width: min(420px, calc(100vw - 2rem));
+    padding: 1.4rem;
+}
+.completion-modal-content h2 {
+    margin: 0 0 0.6rem;
+}
+.completion-modal-content p {
+    margin: 0 0 1rem;
+    color: var(--panel-fg);
+    opacity: 0.82;
+}
+.completion-modal-content label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+}
+.completion-subtasks-section {
+    margin: 0.6rem 0 1rem;
+    padding: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+}
+.completion-modal-content .completion-parent-toggle,
+.completion-modal-content .completion-subtask-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+}
+.completion-modal-content .completion-parent-toggle {
+    align-items: center;
+    font-weight: 700;
+}
+.completion-parent-toggle input,
+.completion-subtask-item input {
+    flex: 0 0 auto;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0.12rem 0 0;
+    accent-color: #218838;
+}
+.completion-subtasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    max-height: 220px;
+    overflow-y: auto;
+    margin: 0.75rem 0 0 1.7rem;
+}
+.completion-subtask-item span {
+    overflow-wrap: anywhere;
+}
+#completion-person-select {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 8px;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+}
+.completion-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+}
+.completion-modal-actions button {
+    min-width: 96px;
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+.completion-confirm-btn {
+    background: #218838;
+}
+.completion-confirm-btn:hover:not(:disabled) {
+    background: #1b6f2e;
+}
+.completion-confirm-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.completion-cancel-btn {
+    background: #c82333;
+}
+.completion-cancel-btn:hover {
+    background: #a71d2a;
+}
+.modal-form-feedback.error {
+    background: rgba(255, 70, 70, 0.12);
+    border-color: rgba(255, 70, 70, 0.4);
+    color: #ffb3b3;
+}
+.modal-form-feedback.info {
+    background: rgba(255, 111, 31, 0.12);
+    border-color: rgba(255, 111, 31, 0.35);
+    color: #ffd2b4;
+}
+.modal-template-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.2rem 0 0.85rem;
+}
+.modal-template-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.2rem;
+}
+.template-action-btn {
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: transparent;
+    color: var(--panel-fg);
+    font-size: 0.8rem;
+    box-shadow: none;
+}
+.template-action-btn:hover,
+.template-action-btn:focus {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+.template-btn {
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.04);
+    color: var(--panel-fg);
+    font-size: 0.8rem;
+    box-shadow: none;
+}
+.template-btn:hover,
+.template-btn:focus {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+    background: rgba(255,255,255,0.06);
+}
+.template-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+.template-delete-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.04);
+    color: #caa;
+    padding: 0;
+    line-height: 1;
+    box-shadow: none;
+}
+.template-delete-btn:hover,
+.template-delete-btn:focus {
+    border-color: #ff7b7b;
+    color: #ffb0b0;
+}
+.template-empty {
+    color: #8f8f8f;
+    font-size: 0.8rem;
+    padding: 0.2rem 0;
+}
+.field-hint {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: #8f8f8f;
+}
+.field-invalid,
+.field-invalid:focus {
+    border-color: #ff6b6b !important;
+    outline-color: #ff6b6b !important;
+}
+.modal-section-title {
+    margin: 0.8rem 0 0.5rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    border-bottom: 1px solid rgba(255, 111, 31, 0.35);
+}
+.advanced-details {
+    margin-top: 0.9rem;
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.02);
+    overflow: hidden;
+}
+.advanced-details > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.9rem 1rem;
+    font-weight: 700;
+    color: var(--panel-fg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.advanced-details > summary::-webkit-details-marker {
+    display: none;
+}
+.advanced-details > summary::after {
+    content: '▾';
+    color: var(--accent-color);
+    transition: transform 0.2s ease;
+}
+.advanced-details[open] > summary::after {
+    transform: rotate(180deg);
+}
+.advanced-details-body {
+    padding: 0 1rem 1rem;
+}
+.advanced-details .modal-section-title:first-child {
+    margin-top: 0.2rem;
+}
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+.secondary-btn {
+    background: transparent !important;
+    color: var(--panel-fg) !important;
+    border: 1px solid rgba(255,255,255,0.15) !important;
+    box-shadow: none;
+}
+.secondary-btn:hover {
+    border-color: var(--accent-color) !important;
+    color: var(--accent-color) !important;
+    background: rgba(255,255,255,0.03) !important;
+}
+.field-pills {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    margin-top: 0.35rem;
+}
+.pill-btn {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.82rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    box-shadow: none;
+}
+.pill-btn:hover,
+.pill-btn:focus {
+    filter: brightness(1.08);
+}
+.pill-clear {
+    opacity: 0.8;
+}
+.field-pills .pill-clear {
+    border-style: dashed;
+}
+.modal-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.5em 1em;
+}
+
+/* Row 1: Title | Description (Title spans 1, Description spans 2) */
+.modal-form-grid > label:nth-child(1) {
+    grid-column: span 1;
+}
+.modal-form-grid > label:nth-child(2) {
+    grid-column: span 2;
+}
+
+/* Row 2: Due date | Recurring checkbox | Recurrence rule (3 columns) */
+.modal-form-grid > label:nth-child(3),
+.modal-form-grid > label:nth-child(4),
+.modal-form-grid > label:nth-child(5) {
+    grid-column: span 1;
+}
+
+/* Row 3: People | Priority | Follow-up Interval (3 columns) */
+.modal-form-grid > label:nth-child(6),
+.modal-form-grid > label:nth-child(7),
+.modal-form-grid > label:nth-child(8) {
+    grid-column: span 1;
+}
+
+/* Row 4: Tags | Color | Follow-up Duration (3 columns) */
+.modal-form-grid > label:nth-child(9),
+.modal-form-grid > label:nth-child(10),
+.modal-form-grid > label:nth-child(11) {
+    grid-column: span 1;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 1200px) {
+    .modal-form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    /* On medium screens, stack Description */
+    .modal-form-grid > label:nth-child(2) {
+        grid-column: span 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .modal-form-grid {
+        grid-template-columns: 1fr;
+        gap: 0.4em;
+    }
+    
+    /* On mobile, stack all fields vertically */
+    .modal-form-grid > label {
+        grid-column: 1 / -1;
+    }
+    
+    .modal-content {
+        max-width: 95vw;
+        padding: 0.8rem 1rem 0.6rem 1rem;
+    }
+}
+
+/* Compact form elements */
+#add-reminder-form label,
+#edit-reminder-form label {
+    display: block;
+    margin-bottom: 0.4em;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+#add-reminder-form input[type="text"],
+#add-reminder-form input[type="datetime-local"],
+#add-reminder-form input[type="color"],
+#add-reminder-form textarea,
+#add-reminder-form select,
+#add-reminder-form input[type="number"],
+#edit-reminder-form input[type="text"],
+#edit-reminder-form input[type="datetime-local"],
+#edit-reminder-form input[type="color"],
+#edit-reminder-form textarea,
+#edit-reminder-form select,
+#edit-reminder-form input[type="number"] {
+    width: 100%;
+    margin-top: 0.1em;
+    margin-bottom: 0.1em;
+    padding: 0.25em 0.4em;
+    border-radius: 4px;
+    border: 1px solid #444;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 0.85rem;
+    box-sizing: border-box;
+}
+#add-reminder-form textarea,
+#edit-reminder-form textarea {
+    min-height: 2em;
+    max-height: 4em;
+    resize: vertical;
+    font-size: 0.85rem;
+}
+#add-reminder-form input[type="checkbox"],
+#edit-reminder-form input[type="checkbox"] {
+    margin-right: 0.4em;
+}
+/* Compact help text */
+.modal-help {
+    font-size: 0.75rem;
+    color: #888;
+    margin-top: 0.1em;
+    display: block;
+}
+/* Compact buttons */
+#add-reminder-form button,
+#edit-reminder-form button {
+    padding: 0.3em 0.6em;
+    font-size: 0.85rem;
+}
+/* Date-time picker compactness */
+.date-time-picker {
+    position: relative;
+}
+.date-time-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: auto;
+    margin-top: 2px;
+    z-index: 1000;
+    min-width: 220px;
+    max-width: 320px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    background: var(--panel-bg);
+}
+@media (max-width: 768px) {
+    .date-time-dropdown {
+        top: 100%;
+        left: 0;
+        right: 0;
+        min-width: 180px;
+        max-width: 98vw;
+        margin-top: 2px;
+    }
+}
+.date-time-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+.date-time-section {
+    margin-bottom: 0.4rem;
+}
+.date-time-section label {
+    font-size: 0.75rem;
+    margin-bottom: 0.2em;
+    color: #aaa;
+}
+.date-time-section button {
+    padding: 0.2em 0.4em;
+    font-size: 0.75rem;
+    margin: 0.05em;
+}
+.date-time-section input {
+    padding: 0.15em 0.3em;
+    font-size: 0.75rem;
+}
+.clear-section {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin-top: 0.3rem;
+}
+/* Dropdown groups compactness */
+.dropdown-group {
+    position: relative;
+}
+.dropdown-toggle {
+    width: 100%;
+    text-align: left;
+    padding: 0.25em 0.4em;
+    background: var(--theme-bg);
+    border: 1px solid #444;
+    border-radius: 4px;
+    color: var(--theme-fg);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.dropdown-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--panel-bg);
+    border: 1px solid #444;
+    border-radius: 4px;
+    max-height: 150px;
+    overflow-y: auto;
+    z-index: 1000;
+    margin-top: 0.2em;
+    padding: 0.4rem;
+}
+.dropdown-filter {
+    width: 100%;
+    margin: 0 0 0.35rem 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #444;
+    border-radius: 6px;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 0.85rem;
+    box-sizing: border-box;
+}
+.dropdown-filter:focus {
+    outline: 2px solid var(--accent-color);
+    border-color: var(--accent-color);
+}
+.dropdown-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.checkbox-group label {
+    font-size: 0.8rem;
+    margin-bottom: 0;
+    cursor: pointer;
+}
+.checkbox-group input[type="checkbox"] {
+    margin-right: 0.3em;
+}
+.dropdown-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.dropdown-button-label {
+    flex: 1 1 auto;
+}
+.dropdown-count {
+    min-width: 1.7rem;
+    text-align: center;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: var(--panel-fg);
+}
+.dropdown-count.has-selection {
+    background: var(--accent-color);
+    color: #fff;
+}
+/* Field grouping - make title and description span full width */
+#add-reminder-form label:has(input[type="text"][id*="title"]),
+#edit-reminder-form label:has(input[type="text"][id*="title"]),
+#add-reminder-form label:has(textarea[id*="description"]),
+#edit-reminder-form label:has(textarea[id*="description"]) {
+    grid-column: 1 / -1;
+}
+/* Original text field - make it smaller and less prominent */
+#add-reminder-form label:has(input[readonly]),
+#edit-reminder-form label:has(input[readonly]) {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+}
+#add-reminder-form label:has(input[readonly]) input,
+#edit-reminder-form label:has(input[readonly]) input {
+    font-size: 0.75rem;
+    padding: 0.15em 0.3em;
+}
+/* Due date field - make it span full width for the date-time picker */
+#add-reminder-form label:has(.date-time-picker),
+#edit-reminder-form label:has(.date-time-picker) {
+    grid-column: 1 / -1;
+}
+/* Recurring fields - group them together */
+#add-reminder-form label:has(input[type="checkbox"][id*="recurring"]),
+#edit-reminder-form label:has(input[type="checkbox"][id*="recurring"]),
+#add-reminder-form label:has(input[type="text"][id*="rrule"]),
+#edit-reminder-form label:has(input[type="text"][id*="rrule"]) {
+    grid-column: 1 / -1;
+}
+/* Follow-up fields - group them together */
+#add-reminder-form label:has(input[type="number"][id*="followup"]),
+#edit-reminder-form label:has(input[type="number"][id*="followup"]) {
+    grid-column: 1 / -1;
+}
+/* Modal buttons - center them */
+#add-reminder-form > button,
+#edit-reminder-form > button {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin-top: 0.6rem;
+    width: 100%;
+}
+
+/* Modal header optimization */
+.modal-content h2 {
+    margin: 0 0 0.8rem 0;
+    font-size: 1.3rem;
+    color: var(--accent-color);
+}
+
+/* Compact form sections */
+.form-section {
+    margin-bottom: 0.8rem;
+}
+
+.form-section-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent-color);
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid #444;
+    padding-bottom: 0.2rem;
+}
+
+/* Additional mobile optimizations */
+@media (max-width: 480px) {
+    .modal-content {
+        padding: 0.6rem 0.8rem 0.4rem 0.8rem;
+        max-width: 98vw;
+        max-height: 95vh;
+    }
+    
+    .modal-form-grid {
+        gap: 0.3em;
+    }
+    
+    #add-reminder-form label,
+    #edit-reminder-form label {
+        font-size: 0.85rem;
+        margin-bottom: 0.3em;
+    }
+    
+    #add-reminder-form input[type="text"],
+    #add-reminder-form input[type="datetime-local"],
+    #add-reminder-form input[type="color"],
+    #add-reminder-form textarea,
+    #add-reminder-form select,
+    #add-reminder-form input[type="number"],
+    #edit-reminder-form input[type="text"],
+    #edit-reminder-form input[type="datetime-local"],
+    #edit-reminder-form input[type="color"],
+    #edit-reminder-form textarea,
+    #edit-reminder-form select,
+    #edit-reminder-form input[type="number"] {
+        font-size: 0.8rem;
+        padding: 0.2em 0.3em;
+    }
+    
+    .date-time-dropdown {
+        right: -60px;
+        max-width: 240px;
+        padding: 0.4rem;
+    }
+    
+    .date-time-section button {
+        padding: 0.15em 0.3em;
+        font-size: 0.7rem;
+    }
+    
+    /* Make textareas even smaller on mobile */
+    #add-reminder-form textarea,
+    #edit-reminder-form textarea {
+        min-height: 1.5em;
+        max-height: 3em;
+    }
+    
+    /* Reduce dropdown max height on mobile */
+    .dropdown-content {
+        max-height: 120px;
+    }
+    
+    /* Make modal header smaller */
+    .modal-content h2 {
+        font-size: 1.1rem;
+        margin: 0 0 0.6rem 0;
+    }
+    
+    /* Optimize close button position */
+    .close {
+        top: 0.6rem;
+        right: 0.8rem;
+        font-size: 1.6rem;
+    }
+}
+
+/* Extra small mobile devices */
+@media (max-width: 360px) {
+    .modal-content {
+        padding: 0.5rem 0.6rem 0.3rem 0.6rem;
+        max-width: 99vw;
+    }
+    
+    .modal-form-grid {
+        gap: 0.25em;
+    }
+    
+    #add-reminder-form label,
+    #edit-reminder-form label {
+        font-size: 0.8rem;
+        margin-bottom: 0.25em;
+    }
+    
+    #add-reminder-form input[type="text"],
+    #add-reminder-form input[type="datetime-local"],
+    #add-reminder-form input[type="color"],
+    #add-reminder-form textarea,
+    #add-reminder-form select,
+    #add-reminder-form input[type="number"],
+    #edit-reminder-form input[type="text"],
+    #edit-reminder-form input[type="datetime-local"],
+    #edit-reminder-form input[type="color"],
+    #edit-reminder-form textarea,
+    #edit-reminder-form select,
+    #edit-reminder-form input[type="number"] {
+        font-size: 0.75rem;
+        padding: 0.15em 0.25em;
+    }
+    
+    .date-time-dropdown {
+        right: -40px;
+        max-width: 220px;
+        padding: 0.3rem;
+    }
+    
+    .date-time-section button {
+        padding: 0.1em 0.25em;
+        font-size: 0.65rem;
+    }
+    
+    .modal-content h2 {
+        font-size: 1rem;
+        margin: 0 0 0.5rem 0;
+    }
+    
+    .close {
+        top: 0.5rem;
+        right: 0.6rem;
+        font-size: 1.4rem;
+    }
+}
+
+/* Landscape mobile optimization */
+@media (max-width: 768px) and (orientation: landscape) {
+    .modal-content {
+        max-height: 85vh;
+        padding: 0.5rem 1rem 0.3rem 1rem;
+    }
+    
+    .modal-form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4em 0.8em;
+    }
+    
+    #add-reminder-form textarea,
+    #edit-reminder-form textarea {
+        min-height: 1.8em;
+        max-height: 2.5em;
+    }
+}
+
+/* Ensure modals don't overflow on any screen */
+.modal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+/* Improve modal scrolling */
+.modal-content {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-color) transparent;
+}
+
+.modal-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal-content::-webkit-scrollbar-thumb {
+    background: var(--accent-color);
+    border-radius: 3px;
+}
+
+.modal-content::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-color);
+    opacity: 0.8;
+}
+
+.settings-btn {
+    background: var(--panel-bg);
+    color: var(--accent-color);
+    border: 2px solid var(--accent-color);
+    border-radius: 50%;
+    font-size: 2.2rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border 0.2s;
+    margin-left: 1rem;
+    margin-top: 0.2rem;
+    margin-bottom: 0.2rem;
+    box-shadow: 0 1px 6px rgba(255,111,31,0.10);
+    outline: none;
+}
+.settings-btn:hover {
+    color: var(--accent-color);
+}
+.settings-modal-content {
+    max-width: 700px;
+    width: min(700px, calc(100vw - 1rem));
+    min-width: 0;
+    padding: 2rem 2.5rem 1.5rem 2.5rem;
+}
+.settings-tabs {
+    display: flex;
+    gap: 1.5em;
+    margin-bottom: 1.2em;
+}
+.settings-tab {
+    background: none;
+    border: none;
+    color: var(--accent-color);
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    padding: 0.3em 0.8em;
+    transition: border 0.2s, color 0.2s;
+}
+.settings-tab.active, .settings-tab:focus {
+    color: var(--accent-color);
+    border-bottom: 2px solid var(--accent-color);
+    outline: none;
+}
+.settings-tab-content {
+    margin-bottom: 1.5em;
+}
+#labels-list, #users-list {
+    margin-bottom: 1em;
+}
+#labels-list .label-item, #users-list .user-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--theme-bg);
+    border-radius: 6px;
+    padding: 0.5em 1em;
+    margin-bottom: 0.5em;
+}
+.label-aliases {
+    font-size: 0.95em;
+    color: var(--accent-color);
+    margin-left: 1em;
+}
+.tag-actions, .user-actions, .person-actions {
+    display: flex;
+    gap: 0.5em;
+}
+.tag-actions button, .user-actions button, .person-actions button {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+    border: none;
+    border-radius: 4px;
+    padding: 0.2em 0.7em;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+.tag-actions button:hover, .user-actions button:hover, .person-actions button:hover {
+    background: var(--accent-color);
+    filter: brightness(1.15);
+    color: var(--theme-fg);
+}
+#add-label-form, #add-user-form {
+    display: flex;
+    gap: 0.7em;
+    margin-top: 0.5em;
+}
+#add-label-form input, #add-user-form input {
+    flex: 1 1 0;
+    min-width: 0;
+}
+@media (max-width: 700px) {
+    .settings-modal-content {
+        min-width: 0;
+        max-width: 98vw;
+        padding: 1rem 0.5rem 1rem 0.5rem;
+    }
+}
+
+.reminder-card.completed {
+    opacity: 0.6;
+    text-decoration: line-through;
+}
+.reminder-complete-checkbox {
+    margin-right: 0.7em;
+    accent-color: var(--accent-color);
+    transform: scale(1.1);
+    vertical-align: middle;
+}
+
+/* Filter toggle button */
+#filter-toggle-btn {
+    margin-left: 1rem;
+    font-size: 1rem;
+    padding: 0.4em 1em;
+    border-radius: 1.5em;
+    border: none;
+    background: var(--accent-color, #ff6f1a);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+#filter-toggle-btn:hover {
+    background: var(--accent-color);
+    filter: brightness(1.15);
+}
+
+/* Filter panel */
+#filter-panel {
+    background: var(--panel-bg, #232323);
+    border-radius: 0.5em;
+    margin: 1em 0 0.5em 0;
+    padding: 1em;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+}
+
+.filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+}
+.filter-controls select,
+.filter-controls input[type="date"],
+.filter-controls input[type="text"] {
+    min-width: 120px;
+    padding: 0.3em 0.7em;
+    border-radius: 0.3em;
+    border: 1px solid #444;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+}
+
+.order-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+.order-controls label {
+    font-size: 1em;
+    color: #bbb;
+}
+.order-controls select {
+    min-width: 140px;
+    padding: 0.3em 0.7em;
+    border-radius: 0.3em;
+    border: 1px solid #444;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+}
+
+@media (max-width: 700px) {
+    #filter-panel {
+        padding: 0.7em 0.3em;
+        gap: 0.7em;
+    }
+    .filter-controls, .order-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5em;
+    }
+    #filter-toggle-btn {
+        margin-left: 0.5rem;
+        font-size: 0.95rem;
+        padding: 0.3em 0.7em;
+    }
+}
+
+.tag-actions button {
+    margin-left: 0.5em;
+}
+
+#settings-edit-modal .modal-content {
+    max-width: 400px;
+    width: min(400px, calc(100vw - 1rem));
+    min-width: 0;
+    padding: 2rem 2.5rem 1.5rem 2.5rem;
+    border-radius: 10px;
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    box-shadow: 0 4px 32px rgba(0,0,0,0.4);
+    position: relative;
+}
+#settings-edit-modal label {
+    font-size: 1.1em;
+    margin-bottom: 0.5em;
+    display: block;
+}
+#settings-edit-modal input[type="text"] {
+    width: 100%;
+    padding: 0.5em 0.7em;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 1em;
+    margin-bottom: 0.5em;
+}
+#settings-edit-modal .accent {
+    min-width: 80px;
+}
+#settings-edit-modal .close {
+    position: absolute;
+    top: 1rem;
+    right: 1.2rem;
+    font-size: 2rem;
+    color: var(--accent-color);
+    cursor: pointer;
+    font-weight: bold;
+    transition: color 0.2s;
+}
+#settings-edit-modal .close:hover {
+    color: var(--accent-color);
+}
+
+/* --- Layout for sidebar and main content --- */
+.main-layout {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    max-width: 1400px;
+    margin: 0.5rem auto;
+    gap: 0;
+    width: 100%;
+    min-width: 0;
+}
+#sidebar {
+    width: 220px;
+    min-width: 180px;
+    max-width: 260px;
+    padding: 0 0.8rem 0 0.3rem;
+    color: var(--accent-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+}
+.sidebar-search-group {
+    background: var(--panel-bg);
+    border-radius: 10px;
+    box-shadow: 0 1px 8px rgba(0,0,0,0.13);
+    padding: 1em 1em 1em 1em;
+    margin-bottom: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7em;
+}
+.sidebar-search {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+}
+.sidebar-search label {
+    color: var(--accent-color);
+    font-size: 1em;
+    margin-bottom: 0.2em;
+}
+.sidebar-search input[type="text"] {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1.5px solid var(--accent-color);
+    border-radius: 6px;
+    padding: 0.5em 0.8em;
+    font-size: 1.08rem;
+    margin-top: 0.1em;
+    outline: none;
+}
+.sidebar-order {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+.sidebar-order label {
+    color: var(--accent-color);
+    font-size: 1em;
+    margin-bottom: 0.1em;
+}
+.sidebar-order select {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.35em 0.7em;
+    font-size: 1rem;
+    width: 100%;
+    outline: none;
+    transition: border 0.2s;
+}
+.sidebar-order select:focus {
+    border: 1.5px solid var(--accent-color);
+}
+.sidebar-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    margin-bottom: 0.7em;
+}
+.sidebar-section label, .sidebar-section input[type='checkbox'] {
+    color: var(--accent-color);
+    accent-color: var(--accent-color);
+    transition: color 0.3s, accent-color 0.3s;
+}
+#sidebar select,
+#sidebar input[type="date"] {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.35em 0.7em;
+    font-size: 1rem;
+    min-width: 120px;
+    max-width: 100%;
+    outline: none;
+    transition: border 0.2s;
+    width: 100%;
+    box-sizing: border-box;
+}
+#sidebar select:focus,
+#sidebar input[type="date"]:focus {
+    border: 1.5px solid var(--accent-color);
+}
+#sidebar select[multiple] {
+    min-height: 2.5em;
+    height: 2.5em;
+    max-height: 5.5em;
+    resize: vertical;
+}
+#sidebar input[type="date"] {
+    width: 100%;
+    min-width: 0;
+}
+#sidebar button {
+    margin-top: 0.7em;
+    padding: 0.4em 1em;
+    width: fit-content;
+}
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+}
+@media (max-width: 900px) {
+    .main-layout {
+        flex-direction: column;
+        max-width: 100%;
+    }
+    #sidebar {
+        display: none !important;
+    }
+    #toggle-filters-btn {
+        display: block !important;
+    }
+    #filters-panel {
+        display: none; /* JS will show/hide */
+        background: var(--panel-bg, #232526);
+        color: var(--panel-fg, #fff);
+        border: 1px solid #444;
+        border-radius: 8px;
+        padding: 1em;
+        margin-bottom: 1em;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        z-index: 10;
+    }
+    main {
+        margin: 0 auto;
+        padding: 1rem 0.5rem;
+        max-width: 100%;
+    }
+}
+@media (min-width: 901px) {
+    #toggle-filters-btn,
+    #filters-panel {
+        display: none !important;
+    }
+    #sidebar {
+        display: block !important;
+    }
+}
+/* Remove old filter panel and toggle styles and unused sidebar-date-row/sidebar-date-to */
+#filter-panel, #filter-toggle-btn, .sidebar-date-row, .sidebar-date-to { display: none !important; }
+
+.checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7em 1.2em;
+    margin: 0.2em 0 0.5em 0;
+}
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 1em;
+    cursor: pointer;
+    user-select: none;
+}
+.checkbox-label input[type="checkbox"] {
+    accent-color: var(--accent-color);
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+}
+
+.dropdown-group {
+    margin-bottom: 0.5em;
+}
+.dropdown-toggle {
+    background: var(--theme-bg);
+    color: var(--accent-color);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 0.4em 0.8em;
+    font-size: 1em;
+    font-weight: 600;
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border 0.2s;
+    margin-bottom: 0.2em;
+}
+.dropdown-toggle:focus {
+    outline: 2px solid var(--accent-color);
+}
+.dropdown-arrow {
+    display: inline-block;
+    transition: transform 0.2s;
+    font-size: 1.1em;
+}
+.dropdown-toggle.open .dropdown-arrow {
+    transform: rotate(90deg);
+}
+.dropdown-content {
+    margin-top: 0.2em;
+    padding-left: 0.2em;
+    border-left: 2px solid #444;
+    background: none;
+}
+
+/* Quick Add Bar optimizations */
+.quick-add-bar {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.6rem;
+    background: var(--panel-bg);
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+.quick-add-bar input[type="text"] {
+    flex: 1;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    font-size: 0.9rem;
+}
+
+.quick-add-bar .date-time-picker {
+    position: relative;
+}
+
+.quick-add-bar .date-time-btn {
+    padding: 0.4rem 0.5rem;
+    background: var(--accent-color);
+    color: var(--theme-bg);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.2s;
+}
+
+.quick-add-bar .date-time-btn:hover {
+    background: var(--accent-color);
+    opacity: 0.9;
+}
+
+.quick-add-bar button.accent {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+/* Mobile quick-add bar */
+@media (max-width: 768px) {
+    .quick-add-bar {
+        flex-direction: column;
+        gap: 0.4rem;
+        padding: 0.5rem;
+    }
+    
+    .quick-add-bar input[type="text"] {
+        width: 100%;
+        font-size: 0.85rem;
+        padding: 0.35rem 0.5rem;
+    }
+    
+    .quick-add-bar .date-time-btn {
+        padding: 0.35rem 0.4rem;
+        font-size: 0.9rem;
+    }
+    
+    .quick-add-bar button.accent {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.85rem;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .quick-add-bar {
+        padding: 0.4rem;
+        gap: 0.3rem;
+    }
+    
+    .quick-add-bar input[type="text"] {
+        font-size: 0.8rem;
+        padding: 0.3rem 0.4rem;
+    }
+    
+    .quick-add-bar .date-time-btn {
+        padding: 0.3rem 0.35rem;
+        font-size: 0.85rem;
+    }
+    
+    .quick-add-bar button.accent {
+        padding: 0.3rem 0.5rem;
+        font-size: 0.8rem;
+    }
+}
+
+/* Quick Add Summary Styles */
+.quick-add-summary {
+    margin-top: 0.5rem;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border-left: 4px solid #4f8cff;
+    border-radius: 4px;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    box-shadow: 0 1px 4px rgba(30,144,255,0.08);
+    transition: opacity 0.2s;
+    opacity: 0.95;
+    max-width: 100%;
+    word-break: break-word;
+    z-index: 10;
+    position: relative;
+    display: none;
+}
+
+/* Quick Add Summary Top Styles */
+.quick-add-summary-top {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border-left: 4px solid #4f8cff;
+    border-radius: 0 0 8px 8px;
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(30,144,255,0.12);
+    z-index: 1000;
+    opacity: 0.98;
+    display: none;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    pointer-events: none;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.reminder-flags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0.2em 0 0.3em 0.2em;
+    min-height: 1.6em;
+}
+.reminder-flag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.98em;
+    font-weight: 500;
+    color: var(--theme-bg);
+    background: var(--accent-color);
+    border-radius: 1em;
+    padding: 0.1em 0.7em 0.1em 0.5em;
+    margin-right: 0.1em;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.10);
+    user-select: none;
+    white-space: nowrap;
+    transition: filter 0.15s;
+}
+.reminder-flag.tag-flag {
+    border-style: solid;
+}
+.reminder-flag.person-flag {
+    font-style: italic;
+}
+.reminder-flag:hover {
+    filter: brightness(1.1) saturate(1.2);
+    cursor: pointer;
+}
+
+#tags-list .tag-item,
+#people-list .person-item {
+    display: grid;
+    grid-template-columns: 1.5fr 2.5em 2.5fr 1fr;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.7em;
+}
+#people-list .person-item {
+    grid-template-columns: 1.5fr auto 2.5em 2.5fr auto;
+}
+.person-score {
+    font-weight: 600;
+    white-space: nowrap;
+}
+.person-score-history-panel {
+    margin: -0.35em 0 0.8em;
+    padding: 0.65em 0.8em;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 6px;
+    max-height: 18rem;
+    overflow-y: auto;
+}
+.person-score-history-title {
+    font-weight: 600;
+    margin-bottom: 0.45em;
+}
+.person-score-history-entry {
+    display: grid;
+    grid-template-columns: minmax(10em, 1fr) minmax(10em, auto) auto;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.4em 0;
+    border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+.person-score-history-date {
+    color: var(--theme-muted, #888);
+    font-size: 0.9em;
+}
+.person-score-history-points {
+    font-weight: 600;
+    white-space: nowrap;
+}
+@media (max-width: 600px) {
+    #people-list .person-item {
+        grid-template-columns: 1fr auto;
+    }
+    .person-score-history-entry {
+        grid-template-columns: 1fr auto;
+    }
+    .person-score-history-date {
+        grid-column: 1;
+    }
+    .person-score-history-points {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+}
+#add-tag-form, #add-person-form {
+    margin-top: 1.2em;
+}
+.color-input {
+    width: 2em;
+    height: 2em;
+    border: none;
+    border-radius: 50%;
+    margin-left: 0.5em;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.10);
+    cursor: pointer;
+}
+.tag-aliases-cell,
+.person-aliases-cell {
+    min-height: 1.2em;
+    color: var(--accent-color);
+    font-size: 0.98em;
+    font-style: italic;
+    white-space: pre-line;
+}
+
+/* Optional: make the panel look nice on small screens */
+#filters-panel label,
+#filters-panel select,
+#filters-panel input[type="text"],
+#filters-panel input[type="date"],
+#filters-panel input[type="checkbox"] {
+    margin-bottom: 0.5em;
+}
+
+/* 1. Inputs and selects use theme variables */
+input, select, textarea {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid #888;
+    border-radius: 4px;
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--accent-color);
+    border-color: var(--accent-color);
+}
+
+/* 5. Checkbox custom style for accent */
+input[type='checkbox'] {
+    accent-color: var(--accent-color);
+}
+
+/* 6. Hide completed orange text uses accent */
+#hide-completed-checkbox + label, label[for='hide-completed-checkbox'] {
+    color: var(--accent-color) !important;
+}
+
+/* 7. Misc: ensure dropdowns and modals use theme */
+.dropdown-content, .modal-content, #settings-modal, #add-reminder-modal {
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+}
+
+/* 8. Section header uses accent for border */
+.section-header {
+    border-bottom: 2px solid var(--accent-color);
+    padding-bottom: 0.5em;
+    margin-bottom: 1em;
+}
+
+/* Keep tag labels readable on their entity-colored background */
+.reminder-flag.tag-flag {
+    color: #fff !important;
+}
+
+/* 10. Accent for active tab in settings */
+.settings-tab.active {
+    background: var(--accent-color) !important;
+    color: #fff !important;
+}
+
+/* Date/Time Picker Styles */
+.date-time-picker {
+    position: relative;
+}
+
+.date-time-btn {
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border: 1px solid var(--accent-color);
+    border-radius: 6px;
+    padding: 0.6em 1em;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.date-time-btn:hover {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.date-time-btn.active {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.date-time-dropdown {
+    width: min(320px, calc(100vw - 1rem));
+    min-width: 0;
+    padding: 0.7rem;
+    background: var(--panel-bg);
+}
+
+.date-time-columns {
+    gap: 0.5rem;
+}
+
+.date-time-section {
+    margin-bottom: 0.6rem;
+}
+
+.clear-section {
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+}
+
+@media (max-width: 600px) {
+    .date-time-dropdown {
+        width: min(200px, calc(100vw - 10px));
+        min-width: 0;
+        max-width: calc(100vw - 10px);
+        padding: 0.5rem;
+    }
+}
+
+/* Filter datetime picker positioning - will be dynamically positioned by JavaScript */
+#sidebar .date-time-dropdown,
+#filters-panel .date-time-dropdown {
+    position: absolute;
+    z-index: 9999;
+    /* Default positioning - will be overridden by JavaScript */
+    top: 0;
+    left: 100%;
+    margin-left: 0.5rem;
+}
+
+/* Ensure the parent container has proper positioning for the filter datetime pickers */
+#sidebar .date-time-picker,
+#filters-panel .date-time-picker {
+    position: relative;
+}
+
+/* Mobile-specific positioning for filters panel datetime dropdowns */
+@media (max-width: 900px) {
+    #filters-panel .date-time-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: auto;
+        margin-left: 0;
+        margin-top: 0.5rem;
+        z-index: 10000;
+        width: min(320px, calc(100vw - 40px));
+        min-width: 0;
+        max-width: calc(100vw - 40px);
+    }
+}
+
+.date-time-section label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--panel-fg);
+}
+
+.quick-date-btn {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid var(--accent-color);
+    border-radius: 4px;
+    padding: 0.4em 0.8em;
+    margin: 0.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.quick-date-btn:hover {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.quick-date-btn.selected {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.quick-time-btn {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid var(--accent-color);
+    border-radius: 4px;
+    padding: 0.4em 0.8em;
+    margin: 0.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.quick-time-btn:hover {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.quick-time-btn.selected {
+    background: var(--accent-color);
+    color: var(--theme-bg);
+}
+
+.date-time-dropdown input[type="date"],
+.date-time-dropdown select {
+    width: 100%;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid var(--accent-color);
+    border-radius: 4px;
+    padding: 0.4em 0.6em;
+    font-size: 0.9rem;
+}
+
+.date-time-dropdown input[type="date"]:focus,
+.date-time-dropdown select:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-color)33;
+}
+
+.clear-btn {
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid #666;
+    border-radius: 4px;
+    padding: 0.4em 0.8em;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.clear-btn:hover {
+    background: #666;
+    color: var(--theme-bg);
+}
+
+/* Time Input Styling */
+.date-time-dropdown input[type="time"] {
+    width: 120px;
+    max-width: 100%;
+    background: var(--theme-bg);
+    color: var(--theme-fg);
+    border: 1px solid var(--accent-color);
+    border-radius: 4px;
+    padding: 0.4em 0.6em;
+    font-size: 0.9rem;
+    box-sizing: border-box;
+    display: block;
+    margin-bottom: 0.5em;
+}
+
+.date-time-dropdown input[type="time"]:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px var(--accent-color)33;
+}
+
+/* Add after .reminder-card.completed or at the end of reminder-card section */
+.reminder-card.due-soon-border:not(.completed) {
+    border: 2.5px solid #FF3B30 !important; /* red - thinner border for due within 3 hours */
+    box-shadow: 0 0 0 2px #FF3B3055;
+}
+.reminder-card.overdue-border:not(.completed) {
+    border: 4px solid #FF3B30 !important; /* thicker red border for overdue */
+    box-shadow: 0 0 0 2px #FF3B3055;
+}
+
+/* Filtered page layout. Accent color is inherited from the same user setting as the main page. */
+#filtered-root {
+  /* Optimize for iframe embedding in Home Assistant Dashboard */
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+main#filtered-root {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#filtered-root .main-layout {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+#filtered-root .main-layout > main {
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+#filtered-root .reminder-card {
+  max-width: 100%;
+  box-sizing: border-box;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+#filtered-root .reminder-title,
+#filtered-root .reminder-desc {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+#filtered-root .quick-add-bar {
+  flex-wrap: wrap;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#filtered-root .quick-add-bar input {
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#filtered-root .accent,
+#filtered-root button.accent,
+#filtered-root .quick-add-bar button,
+#filtered-root .section-header button,
+#filtered-root #quick-add-btn,
+#filtered-root .modal-content .accent,
+#filtered-root .form-actions .accent,
+#filtered-root .close,
+#filtered-root .close-btn {
+  background: var(--accent-color) !important;
+  color: var(--theme-bg, #fff) !important;
+  border-color: var(--accent-color) !important;
+}
+#filtered-root .accent:disabled,
+#filtered-root button.accent:disabled {
+  background: #888 !important;
+  color: #fff !important;
+  border-color: #888 !important;
+}
+#filtered-root .modal-content .accent {
+  background: var(--accent-color) !important;
+  color: var(--theme-bg, #fff) !important;
+}
+#filtered-root .close,
+#filtered-root .close-btn {
+  color: var(--accent-color) !important;
+}
+
+#edit-reminder-form label {
+  display: block;
+  margin-bottom: 0.8em;
+  font-size: 1rem;
+}
+#edit-reminder-form input[type="text"],
+#edit-reminder-form input[type="datetime-local"],
+#edit-reminder-form input[type="color"],
+#edit-reminder-form textarea,
+#edit-reminder-form select {
+  width: 100%;
+  margin-top: 0.2em;
+  margin-bottom: 0.2em;
+  padding: 0.4em 0.6em;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+#edit-reminder-form textarea {
+  min-height: 4em;
+  resize: vertical;
+  font-size: 1.05rem;
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  border: 1px solid #444;
+  border-radius: 6px;
+  padding: 0.4em 0.8em;
+  width: 100%;
+  box-sizing: border-box;
+}
+#edit-reminder-form button[type="submit"] {
+  margin-top: 1em;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
+/* Modal grid: compact fields and max-width */
+.modal-form-grid input[type="text"],
+.modal-form-grid input[type="number"],
+.modal-form-grid input[type="color"],
+.modal-form-grid input[type="time"],
+.modal-form-grid input[type="date"],
+.modal-form-grid select,
+.modal-form-grid textarea {
+    width: 100%;
+    max-width: 320px;
+    min-width: 0;
+    font-size: 0.95em;
+    padding: 0.25em 0.5em;
+    box-sizing: border-box;
+}
+
+.modal-form-grid textarea {
+    min-height: 2em;
+    max-height: 4em;
+    resize: vertical;
+}
+
+/* Compact dropdowns and buttons */
+.modal-form-grid .dropdown-group,
+.modal-form-grid .dropdown-toggle,
+.modal-form-grid .dropdown-content {
+    max-width: 320px;
+    font-size: 0.95em;
+}
+
+.modal-form-grid .dropdown-toggle {
+    padding: 0.25em 0.5em;
+}
+
+.modal-form-grid button,
+.modal-form-grid .dropdown-toggle {
+    font-size: 0.95em;
+    padding: 0.25em 0.7em;
+}
+
+/* Description spans columns 2-3 on desktop */
+@media (min-width: 769px) {
+    .modal-form-grid > label:nth-child(2) {
+        grid-column: 2 / 4;
+    }
+}
+
+/* On mobile/tablet, stack everything */
+@media (max-width: 768px) {
+    .modal-form-grid input,
+    .modal-form-grid select,
+    .modal-form-grid textarea,
+    .modal-form-grid .dropdown-group,
+    .modal-form-grid .dropdown-toggle,
+    .modal-form-grid .dropdown-content {
+        max-width: 100%;
+        font-size: 0.95em;
+    }
+    .modal-form-grid > label:nth-child(2) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Modal form row and cell grid layout */
+.modal-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5em 1em;
+  margin-bottom: 0.5em;
+}
+
+.modal-form-row .modal-form-cell {
+  min-width: 0;
+}
+
+.modal-form-row:first-child .modal-form-cell:nth-child(2) {
+  grid-column: span 2;
+}
+
+/* Responsive: stack on mobile */
+@media (max-width: 768px) {
+  .modal-form-row {
+    grid-template-columns: 1fr;
+    gap: 0.5em;
+    margin-bottom: 0.7em;
+  }
+  .modal-form-row .modal-form-cell {
+    grid-column: 1 / -1 !important;
+  }
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+  .form-actions button {
+    width: 100%;
+  }
+  .field-pills {
+    gap: 0.5rem;
+  }
+  .pill-btn {
+    flex: 1 1 auto;
+    min-width: 3rem;
+  }
+}
+
+/* Date picker button styled as input */
+.date-time-picker .date-time-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 2.2em;
+  border: 1px solid #444;
+  border-radius: 4px;
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  font-size: 1.1em;
+  cursor: pointer;
+  transition: border 0.2s, background 0.2s;
+  box-sizing: border-box;
+  padding: 0 0.7em;
+}
+.date-time-picker .date-time-btn:focus,
+.date-time-picker .date-time-btn:hover {
+  border-color: var(--accent-color);
+  background: var(--panel-bg);
+}
+
+/* Make the calendar icon a little smaller and centered */
+.date-time-picker .date-time-btn .calendar-icon {
+  font-size: 1.2em;
+  margin-right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Prevent dropdown from going off the bottom of the screen */
+@media (min-width: 769px) {
+  .date-time-dropdown {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
+/* Stretch due date button to fill cell */
+.date-time-picker .date-time-btn {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Reminder meta info row (created date, parser input) for both add and edit modals */
+.reminder-meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em;
+  margin-top: 1em;
+}
+.reminder-meta-cell label {
+  font-size: 0.95em;
+  color: #aaa;
+  font-weight: 500;
+}
+.reminder-meta-cell input[readonly] {
+  background: #222;
+  color: #aaa;
+  border: 1px solid #444;
+  width: 100%;
+  font-size: 0.95em;
+  padding: 0.25em 0.5em;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+@media (max-width: 768px) {
+  .reminder-meta-row {
+    grid-template-columns: 1fr;
+    gap: 0.5em;
+  }
+} 
+
+/* Followup Settings Styling */
+.followup-setting-item {
+    margin-bottom: 1.5em;
+    padding: 1em;
+    background: var(--theme-bg);
+    border-radius: 8px;
+    border: 1px solid #444;
+}
+
+.followup-setting-item label {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+    color: var(--accent-color);
+}
+
+.followup-setting-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-color);
+}
+
+.followup-setting-item input[type="number"] {
+    padding: 0.5em;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    font-size: 1em;
+}
+
+.followup-setting-item input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(255, 111, 31, 0.2);
+}
+
+.setting-help {
+    font-size: 0.9em;
+    color: #888;
+    margin-top: 0.3em;
+    line-height: 1.4;
+}
+
+.setting-help-small {
+    font-size: 0.8em;
+    color: #888;
+    margin-top: 0.3em;
+    line-height: 1.3;
+}
+
+/* Nested followup setting items (for the details container) */
+#followup-details .followup-setting-item {
+    margin-bottom: 1em;
+    padding: 0.8em;
+    background: var(--panel-bg);
+    border: 1px solid #333;
+}
+
+/* Cleanup Settings Styling */
+.cleanup-setting-item {
+    margin-bottom: 1.5em;
+    padding: 1em;
+    background: var(--theme-bg);
+    border-radius: 8px;
+    border: 1px solid #444;
+}
+
+.cleanup-setting-item label {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+    color: var(--accent-color);
+}
+
+.cleanup-setting-item input[type="number"] {
+    padding: 0.5em;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    font-size: 1em;
+}
+
+.cleanup-setting-item input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(255, 111, 31, 0.2);
+}
+
+.cleanup-setting-item button {
+    padding: 0.5em 1em;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.cleanup-setting-item button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#cleanup-status-info {
+    font-size: 0.9em;
+    color: #888;
+    margin-top: 0.5em;
+    padding: 0.5em;
+    border-radius: 4px;
+    background: var(--panel-bg);
+    border: 1px solid #333;
+}
+
+/* Compact add/edit reminder layout */
+#add-reminder-modal .modal-content { max-width: 720px; max-height: min(90vh, 900px); padding-bottom: 5.2rem; }
+#add-reminder-modal #modal-title { margin: 0 2rem 0.55rem 0; }
+#add-reminder-modal .modal-template-header { margin-top: 0.25rem; }
+#add-reminder-modal .modal-template-row { margin-bottom: 0.4rem; }
+#add-reminder-modal .modal-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.75rem; margin-bottom: 0.45rem; }
+#add-reminder-modal .modal-row-title { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+#add-reminder-modal .modal-form-cell label { margin-bottom: 0.15rem; }
+#add-reminder-modal .modal-form-cell input, #add-reminder-modal .modal-form-cell select, #add-reminder-modal .modal-form-cell textarea { padding: 0.45rem 0.55rem; }
+#add-reminder-modal .modal-section-title { margin: 0.5rem 0 0.35rem; }
+#add-reminder-modal .field-pills { gap: 0.25rem; margin-top: 0.2rem; }
+#add-reminder-modal .pill-btn { padding: 0.18rem 0.42rem; }
+#add-reminder-modal .modal-subtasks-section { margin-top: 0.2rem; }
+#add-reminder-modal .modal-subtasks-list { display: grid; gap: 0.3rem; }
+#add-reminder-modal .subtasks-empty { color: #999; font-size: 0.88rem; }
+#add-reminder-modal .modal-subtask-row { display: flex; align-items: center; gap: 0.35rem; }
+#add-reminder-modal .modal-subtask-row label { display: flex; align-items: center; gap: 0.45rem; flex: 1; min-width: 0; margin: 0; }
+#add-reminder-modal .modal-subtask-row input[type="text"] { padding: 0.35rem 0.5rem; }
+#add-reminder-modal .modal-subtask-row input[type="checkbox"] { flex: 0 0 auto; width: auto; }
+#add-reminder-modal .modal-subtask-remove { padding: 0.25rem 0.55rem; color: #ff8b8b; background: transparent; box-shadow: none; }
+#add-reminder-modal .modal-subtask-add { display: flex; gap: 0.45rem; margin-top: 0.35rem; }
+#add-reminder-modal .modal-subtask-add input { flex: 1; min-width: 0; }
+#add-reminder-modal .modal-subtask-add button { flex: 0 0 auto; padding: 0.4rem 0.8rem; }
+#add-reminder-modal .modal-followup-details { margin-top: 0.6rem; border-top: 1px solid rgba(255,255,255,0.12); }
+#add-reminder-modal .modal-followup-details > summary { padding: 0.5rem 0.1rem; cursor: pointer; }
+#add-reminder-modal .followup-enabled-label { display: flex; align-items: center; gap: 0.45rem; margin: 0; }
+#add-reminder-modal .followup-enabled-label input { width: auto; margin: 0; }
+#add-reminder-modal .modal-actions-floating { position: fixed; z-index: 1100; left: max(0.75rem, calc((100vw - 720px) / 2)); right: max(0.75rem, calc((100vw - 720px) / 2)); bottom: max(0.75rem, env(safe-area-inset-bottom)); display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; pointer-events: none; margin: 0; }
+#add-reminder-modal .modal-actions-floating button { pointer-events: auto; width: auto; min-width: 6.5rem; padding: 0.65rem 1rem; box-shadow: 0 4px 14px rgba(0,0,0,0.35); }
+#add-reminder-modal .modal-actions-floating .accent { margin-left: auto; }
+@media (max-width: 768px) {
+  #add-reminder-modal { align-items: flex-start; }
+  #add-reminder-modal .modal-content { width: 100vw; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; padding: 0.65rem 0.7rem calc(5rem + env(safe-area-inset-bottom)); }
+  #add-reminder-modal .modal-form-row, #add-reminder-modal .modal-row-title { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #add-reminder-modal .modal-form-row .modal-form-cell { grid-column: auto !important; }
+  #add-reminder-modal .modal-row-title .modal-form-cell:nth-child(2) { grid-column: 1 / -1 !important; }
+  #add-reminder-modal .modal-actions-floating { left: 0.6rem; right: 0.6rem; bottom: max(0.6rem, env(safe-area-inset-bottom)); }
+}

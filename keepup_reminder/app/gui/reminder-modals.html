@@ -1,0 +1,122 @@
+<!-- Shared reminder modals: injected into pages by modals.js -->
+
+<!-- Unified Add/Edit Reminder Modal -->
+<div id="add-reminder-modal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" id="close-add-reminder">&times;</span>
+        <h2 id="modal-title">Add Reminder</h2>
+        <form id="add-reminder-form">
+            <div id="modal-form-feedback" class="modal-form-feedback" style="display:none;"></div>
+            <div class="modal-template-header" id="template-manager-header">
+                <div class="modal-section-title">Templates</div>
+                <button type="button" id="save-template-btn" class="template-action-btn">Save current as template</button>
+            </div>
+            <div class="modal-template-row" id="reminder-template-row">
+                <span class="template-empty">Loading templates…</span>
+            </div>
+            <div class="modal-section-title">Reminder</div>
+            <div class="modal-form-row modal-row-title">
+                <div class="modal-form-cell"><label>Title*<input type="text" id="reminder-title" required></label></div>
+                <div class="modal-form-cell"><label>Description<textarea id="reminder-description" placeholder="Optional description"></textarea></label></div>
+            </div>
+            <div class="modal-form-row modal-row-date-rule">
+                <div class="modal-form-cell"><label>Due date/time
+                    <div class="date-time-picker">
+                        <button type="button" id="date-time-btn-main" class="date-time-btn" title="Set due date/time">📅 Choose date &amp; time</button>
+                        <div id="date-time-dropdown-main" class="date-time-dropdown" style="display:none;">
+                            <div class="date-time-columns">
+                                <div class="date-column">
+                                    <div class="date-time-section"><label>Quick Options:</label>
+                                        <button type="button" class="quick-date-btn" data-days="0">Today</button><button type="button" class="quick-date-btn" data-days="1">Tomorrow</button><button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                    </div>
+                                    <div class="date-time-section"><label>This Week:</label>
+                                        <button type="button" class="quick-date-btn" data-weekday="1">Mon</button><button type="button" class="quick-date-btn" data-weekday="2">Tue</button><button type="button" class="quick-date-btn" data-weekday="3">Wed</button><button type="button" class="quick-date-btn" data-weekday="4">Thu</button><button type="button" class="quick-date-btn" data-weekday="5">Fri</button><button type="button" class="quick-date-btn" data-weekday="6">Sat</button><button type="button" class="quick-date-btn" data-weekday="0">Sun</button>
+                                    </div>
+                                    <div class="date-time-section"><label>Custom Date:</label><input type="date" id="quick-add-date-main" /></div>
+                                </div>
+                                <div class="time-column">
+                                    <div class="date-time-section"><label>Quick Time:</label><button type="button" class="quick-time-btn" data-minutes="15">15 min</button><button type="button" class="quick-time-btn" data-minutes="30">30 min</button><button type="button" class="quick-time-btn" data-minutes="60">1 hour</button></div>
+                                    <div class="date-time-section"><label>Common Times:</label><button type="button" class="quick-time-btn" data-time="09:00">9 AM</button><button type="button" class="quick-time-btn" data-time="12:00">12 PM</button><button type="button" class="quick-time-btn" data-time="17:00">5 PM</button><button type="button" class="quick-time-btn" data-time="19:00">7 PM</button></div>
+                                    <div class="date-time-section"><label>Custom Time:</label><input type="time" id="quick-add-time-main" /></div>
+                                </div>
+                            </div>
+                            <div class="date-time-section clear-section"><button type="button" id="clear-date-time-btn-main" class="clear-btn">Clear</button></div>
+                        </div>
+                    </div>
+                </label></div>
+                <div class="modal-form-cell"><label>Color<input type="color" id="reminder-color" value="#000000"></label></div>
+            </div>
+            <div class="modal-form-row modal-row-rrule-eta">
+                <div class="modal-form-cell"><label>Recurrence rule<input type="text" id="reminder-rrule" placeholder="FREQ=WEEKLY;BYDAY=MO"><span class="modal-help">e.g. FREQ=DAILY;INTERVAL=2</span></label></div>
+                <div class="modal-form-cell"><label>ETA<input type="datetime-local" id="reminder-eta"></label></div>
+            </div>
+            <div class="modal-form-row modal-row-priority-points">
+                <div class="modal-form-cell"><label>Priority<select id="reminder-priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option></select></label></div>
+                <div class="modal-form-cell"><label>Points<input type="number" id="reminder-points" min="0" step="1" placeholder="5"></label>
+                    <div class="field-pills" data-number-target="reminder-points" aria-label="Points presets"><button type="button" class="pill-btn" data-number-value="1">1</button><button type="button" class="pill-btn" data-number-value="3">3</button><button type="button" class="pill-btn" data-number-value="5">5</button><button type="button" class="pill-btn" data-number-value="8">8</button><button type="button" class="pill-btn pill-clear" data-number-clear="true">Clear</button></div>
+                </div>
+            </div>
+            <div class="modal-form-row modal-row-effort">
+                <div class="modal-form-cell"><label>Estimated hours<input type="number" id="reminder-estimated-hours" min="0" step="1" placeholder="2"></label>
+                    <div class="field-pills" data-number-target="reminder-estimated-hours" aria-label="Estimated hours presets"><button type="button" class="pill-btn" data-number-value="1">1h</button><button type="button" class="pill-btn" data-number-value="2">2h</button><button type="button" class="pill-btn" data-number-value="4">4h</button><button type="button" class="pill-btn" data-number-value="8">8h</button><button type="button" class="pill-btn pill-clear" data-number-clear="true">Clear</button></div>
+                </div>
+                <div class="modal-form-cell"><label>Difficulty<select id="reminder-difficulty"><option value="">Unset</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label></div>
+            </div>
+            <div class="modal-form-row modal-row-tags-people">
+                <div class="modal-form-cell"><label>Tags<div class="dropdown-group"><button type="button" class="dropdown-toggle" data-target="reminder-tags-checkboxes"><span class="dropdown-arrow">&#9654;</span><span class="dropdown-button-label">Select Tags</span><span class="dropdown-count" data-count-for="reminder-tags-checkboxes">0</span></button><div id="reminder-tags-checkboxes" class="checkbox-group dropdown-content" style="display:none;"><input type="search" class="dropdown-filter" data-filter-target="reminder-tags-checkboxes" placeholder="Search tags"><div class="dropdown-options"></div></div></div></label></div>
+                <div class="modal-form-cell"><label>People<div class="dropdown-group"><button type="button" class="dropdown-toggle" data-target="reminder-people-checkboxes"><span class="dropdown-arrow">&#9654;</span><span class="dropdown-button-label">Select People</span><span class="dropdown-count" data-count-for="reminder-people-checkboxes">0</span></button><div id="reminder-people-checkboxes" class="checkbox-group dropdown-content" style="display:none;"><input type="search" class="dropdown-filter" data-filter-target="reminder-people-checkboxes" placeholder="Search people"><div class="dropdown-options"></div></div></div></label></div>
+            </div>
+            <div class="modal-form-row modal-row-assigned-by"><div class="modal-form-cell"><label>Assigned By<select id="reminder-assigned-by"><option value="">Unassigned</option></select></label></div></div>
+            <section class="modal-subtasks-section" aria-labelledby="reminder-subtasks-heading">
+                <div class="modal-section-title" id="reminder-subtasks-heading">Subtasks</div>
+                <div id="reminder-subtasks-list" class="modal-subtasks-list"><div class="subtasks-empty">No subtasks</div></div>
+                <div class="modal-subtask-add"><input type="text" id="reminder-subtask-input" placeholder="Add a subtask" aria-label="New subtask"><button type="button" id="add-reminder-subtask" class="secondary-btn">Add</button></div>
+            </section>
+            <details class="modal-followup-details" id="modal-followup-details">
+                <summary><label class="followup-enabled-label"><input type="checkbox" id="reminder-followup-enabled"> Enable follow-ups</label></summary>
+                <div class="modal-form-row modal-followup-fields"><div class="modal-form-cell"><label>Follow-up interval (min)<input type="number" id="reminder-followup-interval" min="1" placeholder="60"></label></div><div class="modal-form-cell"><label>Follow-up duration (min)<input type="number" id="reminder-followup-duration" min="1" placeholder="1440"></label></div></div>
+            </details>
+            <label style="display:none;">Original Text<input type="text" id="reminder-parsed-text" readonly style="background-color: #2a2a2a; color: #888; font-style: italic;"></label>
+            <div class="form-actions modal-actions-floating">
+                <button type="button" id="cancel-add-reminder" class="secondary-btn">Cancel</button>
+                <button type="submit" id="modal-submit-btn" class="accent">Add Reminder</button>
+            </div>
+            <div class="reminder-meta-row" style="display:none; margin-top:1em;">
+              <div class="reminder-meta-cell" id="created-date-cell" style="display:none;">
+                <label>Created Date
+                  <input type="text" id="reminder-created-date" readonly tabindex="-1" style="background: #222; color: #aaa; border: 1px solid #444; width: 100%; font-size: 0.95em;" />
+                </label>
+              </div>
+              <div class="reminder-meta-cell" id="parser-input-cell" style="display:none;">
+                <label>Parser Input
+                  <input type="text" id="reminder-parser-input" readonly tabindex="-1" style="background: #222; color: #aaa; border: 1px solid #444; width: 100%; font-size: 0.95em;" />
+                </label>
+              </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="complete-reminder-modal" class="modal" style="display:none;">
+    <div class="modal-content completion-modal-content">
+        <h2>Complete Reminder</h2>
+        <p>Who is completing this reminder?</p>
+        <div id="completion-subtasks-section" class="completion-subtasks-section" style="display:none;">
+            <label class="completion-parent-toggle">
+                <input type="checkbox" id="completion-parent-checkbox" aria-controls="completion-subtasks-list">
+                <span id="completion-parent-toggle-label">Complete parent reminder and all subtasks</span>
+            </label>
+            <div id="completion-subtasks-list" class="completion-subtasks-list"></div>
+        </div>
+        <label for="completion-person-select">Completed by</label>
+        <select id="completion-person-select">
+            <option value="">Choose a person...</option>
+            <option value="0">No person — complete without points</option>
+        </select>
+        <div id="completion-modal-feedback" class="modal-form-feedback" style="display:none;"></div>
+        <div class="completion-modal-actions">
+            <button type="button" id="confirm-reminder-completion" class="completion-confirm-btn" disabled>Complete</button>
+            <button type="button" id="cancel-reminder-completion" class="completion-cancel-btn">Cancel</button>
+        </div>
+    </div>
+</div>

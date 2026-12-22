@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeepUp Reminders</title>
+    <link rel="stylesheet" href="gui/style.css">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <div class="header-logo-title">
+                <svg class="header-logo" width="48" height="48" viewBox="0 0 297 297" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="KeepUp Logo">
+                  <g transform="matrix(0.99655941,0,0,0.99655941,-12.141526,-1.4446079)" style="fill:var(--accent-color)">
+                    <path d="M 78.475147,3.0379539 H 129.26743 L 105.21429,73.557723 217.35998,3.0379539 h 61.87125 L 143.24672,93.504076 291.84345,189.89558 h -63.29904 l -96.00928,-57.8546 -74.612574,57.8546 H 30.548821 Z" style="font-size:343.411px;font-family:'Noto Sans Khmer';-inkscape-font-specification:'Noto Sans Khmer';fill:var(--accent-color);stroke-width:29.453" aria-label="K" />
+                    <path d="M 56.334991,189.16754 H 87.12572 v 50.11718 c 0,10.57027 4.398675,18.18969 13.19603,22.85824 8.79735,4.6245 23.05512,6.93674 42.77333,6.93674 19.61708,0 33.8243,-2.31224 42.62166,-6.93674 8.79734,-4.66855 13.19602,-12.28797 13.19602,-22.85824 v -50.11718 h 30.79072 v 61.57189 c 0,12.86052 -7.33112,26.38429 -21.99338,32.94667 -14.56112,6.56239 -36.09946,14.20052 -64.61502,14.20052 -28.61668,0 -50.256136,-7.63813 -64.918389,-14.20052 -14.561134,-6.56238 -21.8417,-20.08615 -21.8417,-32.94667 z" style="font-size:199.194px;fill:var(--accent-color);stroke-width:17.0841" aria-label="U" />
+                  </g>
+                </svg>
+                <div class="header-text">
+                    <h1>KeepUp Reminders</h1>
+                    <p class="subtitle">Your Home Assistant Reminder Dashboard</p>
+                </div>
+            </div>
+        </div>
+        <div id="header-datetime"></div>
+        <button id="settings-btn" class="settings-btn" title="Settings" aria-label="Open Settings">&#9881;</button>
+    </header>
+    <main>
+        <div class="main-layout">
+            <aside id="sidebar">
+                <div class="sidebar-search-group">
+                    <div class="sidebar-search">
+                        <label for="search-box">Search</label>
+                        <input id="search-box" type="text" placeholder="Search reminders..." />
+                    </div>
+                    <div class="sidebar-order">
+                        <label for="order-by">Order by</label>
+                        <select id="order-by">
+                            <option value="due_soonest">Due date (soonest)</option>
+                            <option value="due_latest">Due date (latest)</option>
+                            <option value="priority_high">Priority (high to low)</option>
+                            <option value="priority_low">Priority (low to high)</option>
+                            <option value="tag">Tag (A-Z)</option>
+                            <option value="person">Person (A-Z)</option>
+                            <option value="random">Random</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="sidebar-section">
+                    <label><input type="checkbox" id="hide-completed-checkbox" checked> Hide completed</label>
+                </div>
+                <div class="sidebar-section">
+                    <label for="filter-priority">Priority</label>
+                    <select id="filter-priority" title="Filter by priority">
+                        <option value="">All Priorities</option>
+                        <option value="low">Low</option>
+                        <option value="normal">Normal</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="sidebar-section">
+                    <label for="filter-color">Color</label>
+                    <input type="color" id="filter-color" title="Filter by color" value="#000000" data-color-filter="inactive">
+                </div>
+                <div class="sidebar-section">
+                    <label>From:</label>
+                    <div class="date-time-picker">
+                        <button type="button" id="date-time-btn-filter-start" class="date-time-btn" title="Set start date/time" aria-label="Set start date/time">📅</button>
+                        <div id="date-time-dropdown-filter-start" class="date-time-dropdown" style="display:none;">
+                            <div class="date-time-columns">
+                                <div class="date-column">
+                                    <div class="date-time-section">
+                                        <button type="button" class="quick-date-btn" data-days="0">Today</button>
+                                        <button type="button" class="quick-date-btn" data-days="1">Tomorrow</button>
+                                        <button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                    </div>
+                                    <div class="date-time-section">
+                                        <input type="date" id="quick-add-date-filter-start" />
+                                    </div>
+                                </div>
+                                <div class="time-column">
+                                    <div class="date-time-section">
+                                        <button type="button" class="quick-time-btn" data-time="08:00">8:00 AM</button>
+                                        <button type="button" class="quick-time-btn" data-time="12:00">12:00 PM</button>
+                                        <button type="button" class="quick-time-btn" data-time="17:00">5:00 PM</button>
+                                    </div>
+                                    <div class="date-time-section">
+                                        <input type="time" id="quick-add-time-filter-start" placeholder="HH:MM" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="date-time-section clear-section">
+                                <button type="button" id="clear-date-time-btn-filter-start" class="clear-btn">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative-date-filter" style="display: flex; gap: 0.5em; align-items: center; margin-top: 0.5em;">
+                        <input type="number" id="relative-date-start-value" min="0" placeholder="0" style="width: 60px; padding: 0.25em;">
+                        <select id="relative-date-start-unit" style="flex: 1; padding: 0.25em;">
+                            <option value="">--</option>
+                            <option value="hours">hours ago</option>
+                            <option value="days">days ago</option>
+                            <option value="weeks">weeks ago</option>
+                        </select>
+                    </div>
+                    <label style="margin-top:0.5em;">To:</label>
+                    <div class="date-time-picker">
+                        <button type="button" id="date-time-btn-filter-end" class="date-time-btn" title="Set end date/time" aria-label="Set end date/time">📅</button>
+                        <div id="date-time-dropdown-filter-end" class="date-time-dropdown" style="display:none;">
+                            <div class="date-time-columns">
+                                <div class="date-column">
+                                    <div class="date-time-section">
+                                        <button type="button" class="quick-date-btn" data-days="0">Today</button>
+                                        <button type="button" class="quick-date-btn" data-days="1">Tomorrow</button>
+                                        <button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                    </div>
+                                    <div class="date-time-section">
+                                        <input type="date" id="quick-add-date-filter-end" />
+                                    </div>
+                                </div>
+                                <div class="time-column">
+                                    <div class="date-time-section">
+                                        <button type="button" class="quick-time-btn" data-time="08:00">8:00 AM</button>
+                                        <button type="button" class="quick-time-btn" data-time="12:00">12:00 PM</button>
+                                        <button type="button" class="quick-time-btn" data-time="17:00">5:00 PM</button>
+                                    </div>
+                                    <div class="date-time-section">
+                                        <input type="time" id="quick-add-time-filter-end" placeholder="HH:MM" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="date-time-section clear-section">
+                                <button type="button" id="clear-date-time-btn-filter-end" class="clear-btn">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative-date-filter" style="display: flex; gap: 0.5em; align-items: center; margin-top: 0.5em;">
+                        <input type="number" id="relative-date-end-value" min="0" placeholder="0" style="width: 60px; padding: 0.25em;">
+                        <select id="relative-date-end-unit" style="flex: 1; padding: 0.25em;">
+                            <option value="">--</option>
+                            <option value="hours">hours from now</option>
+                            <option value="days">days from now</option>
+                            <option value="weeks">weeks from now</option>
+                        </select>
+                    </div>
+                    <label style="margin-top:0.5em;"><input type="checkbox" id="filter-no-due-date"> No due date</label>
+                </div>
+                <div class="filter-group">
+                    <label>Tags</label>
+                    <div class="dropdown">
+                        <button class="dropdown-toggle" data-target="filter-tags-checkboxes">Select Tags</button>
+                        <div class="dropdown-content" id="filter-tags-checkboxes" style="display:none;">
+                            <label><input type="checkbox" id="filter-no-tags"> <b>** NONE **</b></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>People</label>
+                    <div class="dropdown">
+                        <button class="dropdown-toggle" data-target="filter-people-checkboxes">Select People</button>
+                        <div class="dropdown-content" id="filter-people-checkboxes" style="display:none;">
+                            <label><input type="checkbox" id="filter-no-people"> <b>** NONE **</b></label>
+                        </div>
+                    </div>
+                </div>
+                <hr style="margin:1.5em 0;">
+                <button id="clear-filters" class="accent" title="Clear filters">Clear</button>
+                <button id="share-filters-btn" class="accent" title="Share filtered view" style="margin-top: 1em;">🔗 Create Dashboard Link</button>
+            </aside>
+            <div id="main-content">
+                <section id="reminder-list-section">
+                    <!-- Filter toggle button for small screens -->
+                    <button id="toggle-filters-btn" style="display:none; margin-bottom: 1em;">Show Filters</button>
+                    <!-- Filters panel for small screens -->
+                    <div id="filters-panel" style="display:none;">
+                        <div class="sidebar-search-group">
+                            <div class="sidebar-search">
+                                <label for="search-box-mobile">Search</label>
+                                <input id="search-box-mobile" type="text" placeholder="Search reminders..." />
+                            </div>
+                            <div class="sidebar-order">
+                                <label for="order-by-mobile">Order by</label>
+                                <select id="order-by-mobile">
+                                    <option value="due_soonest">Due date (soonest)</option>
+                                    <option value="due_latest">Due date (latest)</option>
+                                    <option value="priority_high">Priority (high to low)</option>
+                                    <option value="priority_low">Priority (low to high)</option>
+                                    <option value="tag">Tag (A-Z)</option>
+                                    <option value="person">Person (A-Z)</option>
+                                    <option value="random">Random</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="sidebar-section">
+                            <label><input type="checkbox" id="hide-completed-checkbox-mobile" checked> Hide completed</label>
+                        </div>
+                        <div class="sidebar-section">
+                            <label for="filter-priority-mobile">Priority</label>
+                            <select id="filter-priority-mobile" title="Filter by priority">
+                                <option value="">All Priorities</option>
+                                <option value="low">Low</option>
+                                <option value="normal">Normal</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="sidebar-section">
+                            <label for="filter-color-mobile">Color</label>
+                            <input type="color" id="filter-color-mobile" title="Filter by color" value="#000000" data-color-filter="inactive">
+                        </div>
+                        <div class="sidebar-section">
+                            <label>From:</label>
+                            <div class="date-time-picker">
+                                <button type="button" id="date-time-btn-filter-start-mobile" class="date-time-btn" title="Set start date/time" aria-label="Set start date/time">📅</button>
+                                <div id="date-time-dropdown-filter-start-mobile" class="date-time-dropdown" style="display:none;">
+                                    <div class="date-time-columns">
+                                        <div class="date-column">
+                                            <div class="date-time-section">
+                                                <button type="button" class="quick-date-btn" data-days="0">Today</button>
+                                                <button type="button" class="quick-date-btn" data-days="1">Tomorrow</button>
+                                                <button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                            </div>
+                                            <div class="date-time-section">
+                                                <input type="date" id="quick-add-date-filter-start-mobile" />
+                                            </div>
+                                        </div>
+                                        <div class="time-column">
+                                            <div class="date-time-section">
+                                                <button type="button" class="quick-time-btn" data-time="08:00">8:00 AM</button>
+                                                <button type="button" class="quick-time-btn" data-time="12:00">12:00 PM</button>
+                                                <button type="button" class="quick-time-btn" data-time="17:00">5:00 PM</button>
+                                            </div>
+                                            <div class="date-time-section">
+                                                <input type="time" id="quick-add-time-filter-start-mobile" placeholder="HH:MM" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="date-time-section clear-section">
+                                        <button type="button" id="clear-date-time-btn-filter-start-mobile" class="clear-btn">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative-date-filter" style="display: flex; gap: 0.5em; align-items: center; margin-top: 0.5em;">
+                                <input type="number" id="relative-date-start-value-mobile" min="0" placeholder="0" style="width: 60px; padding: 0.25em;">
+                                <select id="relative-date-start-unit-mobile" style="flex: 1; padding: 0.25em;">
+                                    <option value="">--</option>
+                                    <option value="hours">hours ago</option>
+                                    <option value="days">days ago</option>
+                                    <option value="weeks">weeks ago</option>
+                                </select>
+                            </div>
+                            <label style="margin-top:0.5em;">To:</label>
+                            <div class="date-time-picker">
+                                <button type="button" id="date-time-btn-filter-end-mobile" class="date-time-btn" title="Set end date/time" aria-label="Set end date/time">📅</button>
+                                <div id="date-time-dropdown-filter-end-mobile" class="date-time-dropdown" style="display:none;">
+                                    <div class="date-time-columns">
+                                        <div class="date-column">
+                                            <div class="date-time-section">
+                                                <button type="button" class="quick-date-btn" data-days="0">Today</button>
+                                                <button type="button" class="quick-date-btn" data-days="1">Tomorrow</button>
+                                                <button type="button" class="quick-date-btn" data-days="7">Next Week</button>
+                                            </div>
+                                            <div class="date-time-section">
+                                                <input type="date" id="quick-add-date-filter-end-mobile" />
+                                            </div>
+                                        </div>
+                                        <div class="time-column">
+                                            <div class="date-time-section">
+                                                <button type="button" class="quick-time-btn" data-time="08:00">8:00 AM</button>
+                                                <button type="button" class="quick-time-btn" data-time="12:00">12:00 PM</button>
+                                                <button type="button" class="quick-time-btn" data-time="17:00">5:00 PM</button>
+                                            </div>
+                                            <div class="date-time-section">
+                                                <input type="time" id="quick-add-time-filter-end-mobile" placeholder="HH:MM" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="date-time-section clear-section">
+                                        <button type="button" id="clear-date-time-btn-filter-end-mobile" class="clear-btn">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="relative-date-filter" style="display: flex; gap: 0.5em; align-items: center; margin-top: 0.5em;">
+                                <input type="number" id="relative-date-end-value-mobile" min="0" placeholder="0" style="width: 60px; padding: 0.25em;">
+                                <select id="relative-date-end-unit-mobile" style="flex: 1; padding: 0.25em;">
+                                    <option value="">--</option>
+                                    <option value="hours">hours from now</option>
+                                    <option value="days">days from now</option>
+                                    <option value="weeks">weeks from now</option>
+                                </select>
+                            </div>
+                            <label style="margin-top:0.5em;"><input type="checkbox" id="filter-no-due-date-mobile"> No due date</label>
+                        </div>
+                        <div class="filter-group">
+                            <label>Tags</label>
+                            <div class="dropdown">
+                                <button class="dropdown-toggle" data-target="filter-tags-checkboxes-mobile">Select Tags</button>
+                                <div class="dropdown-content" id="filter-tags-checkboxes-mobile" style="display:none;">
+                                    <label><input type="checkbox" id="filter-no-tags-mobile"> <b>** NONE **</b></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label>People</label>
+                            <div class="dropdown">
+                                <button class="dropdown-toggle" data-target="filter-people-checkboxes-mobile">Select People</button>
+                                <div class="dropdown-content" id="filter-people-checkboxes-mobile" style="display:none;">
+                                    <label><input type="checkbox" id="filter-no-people-mobile"> <b>** NONE **</b></label>
+                                </div>
+                            </div>
+                        </div>
+                        <hr style="margin:1.5em 0;">
+                        <button id="clear-filters-mobile" class="accent" title="Clear filters">Clear</button>
+                        <button id="share-filters-btn-mobile" class="accent" title="Share filtered view" style="margin-top: 1em;">🔗 Create Dashboard Link</button>
+                    </div>
+                    <!-- Hidden mobile filter elements for date filtering -->
+                    <input type="hidden" id="filter-date-start-mobile" />
+                    <input type="hidden" id="filter-date-end-mobile" />
+                    <div class="quick-add-bar">
+                        <input type="text" id="quick-add-input" placeholder="Type a reminder, e.g. 'Remind Sally to get the mail every Wednesday at 2PM'..." />
+                        <button id="quick-add-btn" class="accent">Quick Add</button>
+                    </div>
+                    <div class="section-header">
+                        <h2>Reminders</h2>
+                        <button id="add-reminder-btn" class="accent">+ Add Reminder</button>
+                    </div>
+                    <div id="reminder-list">
+                        <!-- Reminders will be loaded here -->
+                        <div id="reminder-error" style="display:none; color:#ff4d4f; margin:1em 0; font-weight:bold;"></div>
+                        <div id="reminder-loading" style="display:none; text-align:center; margin:1em 0;">
+                            <span>Loading more reminders...</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal" style="display:none;">
+        <div class="modal-content settings-modal-content">
+            <span class="close" id="close-settings">&times;</span>
+            <h2>Settings</h2>
+            <div class="settings-tabs">
+                <button class="settings-tab active" data-tab="tags">Tags</button>
+                <button class="settings-tab" data-tab="people">People</button>
+                <button class="settings-tab" data-tab="parsing">Parsing</button>
+                <button class="settings-tab" data-tab="settings">Settings</button>
+            </div>
+            <div class="settings-tab-content" id="settings-tags">
+                <h3>Manage Tags</h3>
+                <div id="tags-list"></div>
+                <form id="add-tag-form">
+                    <input type="text" id="new-tag-name" placeholder="New tag name" required>
+                    <button type="submit" class="accent">Add Tag</button>
+                </form>
+            </div>
+            <div id="settings-people" class="settings-tab-content" style="display:none;">
+                <h3>Manage People</h3>
+                <div id="people-list"></div>
+                <form id="add-person-form">
+                    <input type="text" id="new-person-name" placeholder="Name" required>
+                    <button type="submit" class="accent">Add Person</button>
+                </form>
+            </div>
+            <div id="settings-parsing" class="settings-tab-content" style="display:none;">
+                <h3>Natural Language Parsing</h3>
+                <div class="settings-group" style="border: 1px solid #444; border-radius: 8px; padding: 1em; background: #2a2a2a; margin-bottom: 1em;">
+                    <div style="margin-bottom:1em;">
+                        <label for="parser-mode"><b>Parser Mode</b></label><br>
+                        <select id="parser-mode" style="width:100%; max-width: 420px;">
+                            <option value="built_in">Built-in parser</option>
+                            <option value="llm">LLM parser</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:1em;">
+                        <label for="parser-provider"><b>LLM Provider Preset</b></label><br>
+                        <select id="parser-provider" style="width:100%; max-width: 420px;">
+                            <option value="ollama">Ollama</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="openai_compatible">OpenAI-compatible / custom</option>
+                            <option value="localai">LocalAI</option>
+                            <option value="lmstudio">LM Studio</option>
+                            <option value="vllm">vLLM</option>
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="groq">Groq</option>
+                            <option value="anthropic">Anthropic</option>
+                            <option value="gemini">Gemini</option>
+                        </select>
+                    </div>
+                    <div id="parser-connection-fields">
+                        <div style="margin-bottom:1em;">
+                            <label for="parser-base-url"><b>Base URL</b></label><br>
+                            <input type="text" id="parser-base-url" placeholder="http://localhost:11434" style="width:100%; max-width: 420px;">
+                        </div>
+                        <div style="margin-bottom:1em;">
+                            <label for="parser-model"><b>Model</b></label><br>
+                            <input type="text" id="parser-model" placeholder="llama3.1" style="width:100%; max-width: 420px;">
+                        </div>
+                        <div style="display:flex; gap:1em; flex-wrap:wrap; margin-bottom:1em;">
+                            <label style="display:flex; align-items:center; gap:0.5em;"><input type="checkbox" id="parser-json-mode" checked> Strict JSON mode</label>
+                            <label style="display:flex; align-items:center; gap:0.5em;"><input type="checkbox" id="parser-fallback-to-built-in" checked> Fall back to built-in parser</label>
+                        </div>
+                        <div style="margin-bottom:1em; font-size:0.9em; color:#aaa;">
+                            Secrets are read from environment variables or <code>/config/keepup.env</code>. Example: <code>OPENAI_API_KEY=...</code>, <code>ANTHROPIC_API_KEY=...</code>, <code>GEMINI_API_KEY=...</code>.
+                        </div>
+                        <div style="display:flex; gap:1em; flex-wrap:wrap; margin-bottom:1em;">
+                            <label>Temperature<br><input type="number" id="parser-temperature" min="0" max="2" step="0.1" style="width:120px;"></label>
+                            <label>Top P<br><input type="number" id="parser-top-p" min="0" max="1" step="0.01" style="width:120px;"></label>
+                            <label>Top K<br><input type="number" id="parser-top-k" min="0" max="200" step="1" style="width:120px;"></label>
+                            <label>Repeat Penalty<br><input type="number" id="parser-repeat-penalty" min="0" max="2" step="0.1" style="width:150px;"></label>
+                            <label>Max Tokens<br><input type="number" id="parser-max-tokens" min="64" max="4096" step="1" style="width:140px;"></label>
+                            <label>Timeout (sec)<br><input type="number" id="parser-timeout-seconds" min="5" max="120" step="1" style="width:140px;"></label>
+                        </div>
+                        <div style="font-size:0.85em; color:#888; margin-bottom:0.5em;">
+                            Top P applies broadly. Top K and repeat penalty mainly help local models like Ollama/Gemini-style backends.
+                        </div>
+                    </div>
+                    <div id="parser-settings-info" style="font-size:0.9em;color:#888;"></div>
+                </div>
+            </div>
+            <div id="settings-settings" class="settings-tab-content" style="display:none;">
+                <h3>Display Settings</h3>
+                <div class="settings-group" style="border: 1px solid #444; border-radius: 8px; padding: 1em; background: #2a2a2a; margin-bottom: 1em;">
+                    <div style="margin-bottom:1em;">
+                        <label style="margin-right:1em;">Theme:</label>
+                        <label><input type="radio" name="theme-mode" value="light"> Light</label>
+                        <label><input type="radio" name="theme-mode" value="dark"> Dark</label>
+                        <label><input type="radio" name="theme-mode" value="auto"> Auto</label>
+                    </div>
+                    <div style="margin-bottom:1em;">
+                        <label for="accent-color-picker">Accent Color:</label>
+                        <input type="color" id="accent-color-picker" value="#FF6F1F" style="margin-left:0.5em;">
+                    </div>
+                    <div id="display-settings-info" style="font-size:0.9em;color:#888;"></div>
+                </div>
+                <hr style="margin:1.5em 0;">
+                <h3>Backup & Restore</h3>
+                <div class="settings-group" style="border: 1px solid #444; border-radius: 8px; padding: 1em; background: #2a2a2a; margin-bottom: 1em;">
+                    <p style="margin-bottom: 1em; color: #aaa;">Export or import your complete database including all reminders, tags, people, and settings.</p>
+                    <div style="display: flex; gap: 1em; flex-wrap: wrap;">
+                        <button id="export-database-btn" class="accent" style="flex: 1; min-width: 150px;">📥 Export Database</button>
+                        <label for="import-database-input" class="accent" style="flex: 1; min-width: 150px; text-align: center; padding: 0.5em; cursor: pointer; border-radius: 4px; display: inline-block;">📤 Import Database</label>
+                        <input type="file" id="import-database-input" accept=".json" style="display: none;">
+                    </div>
+                    <div style="margin-top: 1em;">
+                        <label for="import-mode-select"><b>Import mode</b></label><br>
+                        <select id="import-mode-select" style="width: 100%; max-width: 420px; margin-top: 0.4em;">
+                            <option value="merge" selected>Merge (recommended)</option>
+                            <option value="append">Append</option>
+                            <option value="replace">Replace (destructive)</option>
+                        </select>
+                        <p id="import-mode-help" style="margin: 0.5em 0 0; color: #aaa; font-size: 0.9em;">Merge updates matching records and adds unmatched ones; append only adds backup records; replace deletes current data before restoring the backup. Merge is recommended.</p>
+                    </div>
+                    <div id="export-import-status" style="margin-top: 1em; font-size: 0.9em; color: #888;"></div>
+                </div>
+                <hr style="margin:1.5em 0;">
+                <h3>Default Followup Settings</h3>
+                <div id="followup-settings-list"></div>
+                <hr style="margin:1.5em 0;">
+                <h3>Completed Reminder Cleanup</h3>
+                <div id="cleanup-settings-list"></div>
+            </div>
+        </div>
+    </div>
+    <!-- Reusable Edit Modal for Settings -->
+    <div id="settings-edit-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <span class="close" id="close-settings-edit">&times;</span>
+            <h2 id="settings-edit-title">Edit</h2>
+            <form id="settings-edit-form">
+                <label id="settings-edit-label" for="settings-edit-input">Value</label>
+                <input type="text" id="settings-edit-input" required />
+                <div id="settings-edit-help" class="modal-help"></div>
+                <div style="margin-top:1em;display:flex;gap:1em;">
+                    <button type="submit" class="accent">Save</button>
+                    <button type="button" id="settings-edit-cancel">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="gui/modals.js"></script>
+    <!-- Restore the static script tag for script.js for full ingress compatibility -->
+    <script src="gui/script.js"></script>
+</body>
+</html> 

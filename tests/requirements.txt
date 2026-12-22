@@ -1,0 +1,7 @@
+# Install from the project root with:
+#   uv pip install --python .venv/bin/python -r tests/requirements.txt
+# Home Assistant is pinned because integration APIs and dependency versions
+# must match a specific runtime, not whichever release happens to be newest.
+-r ../keepup_reminder/requirements.txt
+homeassistant==2026.12.3
+pytest==9.2.0
