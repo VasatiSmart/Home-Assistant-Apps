@@ -1,10 +1,10 @@
-# Home Assistant Apps
+# Vasatismart's Home Assistant Apps
 
 Home Assistant apps maintained by **Vasatismart**. This shared repository currently contains **KeepUp Reminders** in `keepup_reminder/`.
 
 ## Install KeepUp
 
-[![Add Home Assistant Apps repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fvasatismart%2FHome-Assistant-Apps)
+[![Add Vasatismart's Home Assistant Apps repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fvasatismart%2FHome-Assistant-Apps)
 
 The button opens Home Assistant’s add-repository dialog. It requires Supervisor and this repository to be published on GitHub; adding the repository does not automatically install an app.
 
