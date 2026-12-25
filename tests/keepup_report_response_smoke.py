@@ -40,10 +40,25 @@ def test_action_id_routes_tagged_events_and_rejects_untagged_events():
         assert "{{ not incoming_action_id or incoming_action_id == event_action_id }}" not in blueprint
 
 
+def test_assist_reminder_list_announces_one_complete_filtered_list():
+    list_handler = ASSIST.split("# Handle service response event (announce one list of matching reminders)", 1)[1].split(
+        "# Handle user-selected triggers", 1
+    )[0]
+    assert "{{ actionable_reminders | count > 0 }}" in list_handler
+    assert list_handler.count("service: assist_satellite.announce") == 1
+    assert "repeat:" not in list_handler
+    assert "for item in actionable_reminders" in list_handler
+    assert "ns.entries | join('. ')" in list_handler
+    assert "replace('[Count]', actionable_reminders | count | string)" in list_handler
+    for selected_detail in ("include_due_date", "include_priority", "include_description"):
+        assert selected_detail in list_handler
+
+
 def main():
     test_get_reminders_can_return_results_without_removing_legacy_event()
     test_scheduled_report_uses_its_own_service_response_not_global_events()
     test_action_id_routes_tagged_events_and_rejects_untagged_events()
+    test_assist_reminder_list_announces_one_complete_filtered_list()
     print("OK")
 
 
