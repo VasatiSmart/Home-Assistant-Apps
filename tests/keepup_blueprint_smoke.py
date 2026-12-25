@@ -106,10 +106,10 @@ def test_assist_completion_requires_the_announced_occurrence_timestamp() -> None
     text = (BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml").read_text(
         encoding="utf-8"
     )
-    assert 'occurrence {{ (trigger.event.data' in text
+    assert 'For a recurring completion, add "occurrence"' in text
     assert "words[loop.index0 + 1]" in text
-    assert 'expected_due_date: "{{ expected_due_date }}"' in text
-    assert "expected_due_date != ''" in text
+    assert "expected_due_date or matching_reminders[0].get('due_date', '')" in text
+    assert "matching_reminders[0].id" in text
 
 
 def test_assist_tutorial_speech_can_be_disabled_without_changing_actions() -> None:

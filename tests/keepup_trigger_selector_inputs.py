@@ -63,6 +63,11 @@ def test_reminder_list_blueprint_uses_additional_trigger_selector(filename, expe
         and "conditions" in branch
         and "sequence" in branch
         and contains_service(branch["sequence"], "keepup_reminder.get_reminders")
+        and any(
+            condition.get("condition") == "template"
+            and "trigger.platform != 'event' or event_type not in" in condition.get("value_template", "")
+            for condition in branch["conditions"]
+        )
     )
     condition = trigger_action["conditions"][0]["value_template"]
     render = jinja2.Environment().from_string(condition)
