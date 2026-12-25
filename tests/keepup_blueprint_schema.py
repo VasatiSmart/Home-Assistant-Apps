@@ -21,6 +21,13 @@ CASES.append(("keepup_scheduled_reminder_report.yaml", {
     "run_mode": "trigger",
     "custom_triggers": [{"platform": "event", "event_type": "keepup_schema_probe"}],
 }))
+for filename in ("keepup_assist_reminder_list.yaml", "keepup_mobile_filtered_notifications.yaml"):
+    CASES.append((filename, {
+        "custom_triggers": [
+            {"platform": "event", "event_type": "keepup_schema_probe"},
+            {"platform": "state", "entity_id": "input_boolean.keepup_schema_probe", "to": "on"},
+        ],
+    }))
 
 
 @pytest.mark.parametrize(("filename", "overrides"), CASES, ids=[f"{name}-{'configured' if overrides else 'defaults'}" for name, overrides in CASES])
@@ -54,6 +61,8 @@ def test_blueprint_expands_to_valid_automation(filename, overrides, tmp_path):
             inputs = BlueprintInputs(blueprint, {"alias": "KeepUp offline schema probe", "use_blueprint": {"path": filename, "input": samples}})
             inputs.validate()
             expanded = inputs.async_substitute()
+            if "custom_triggers" in overrides:
+                assert {"triggers": overrides["custom_triggers"]} in expanded["triggers"]
             PLATFORM_SCHEMA(deepcopy(expanded))
         finally:
             hass.import_executor.shutdown(wait=True)

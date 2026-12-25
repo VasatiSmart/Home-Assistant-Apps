@@ -23,7 +23,7 @@ def test_report_blueprint_exposes_clear_schedule_and_trigger_modes():
     doc = yaml.load(PATH.read_text(encoding="utf-8"), Loader=BlueprintLoader)
     inputs = doc["blueprint"]["input"]
 
-    assert doc["blueprint"]["name"] == "KeepUp Reminder Report"
+    assert doc["blueprint"]["name"] == "KeepUp: Reminder Report"
     assert inputs["run_mode"]["default"] == "scheduled"
     assert inputs["run_mode"]["selector"]["select"]["options"] == ["scheduled", "trigger"]
     assert inputs["days"]["visible"] == [{"field": "run_mode", "value": "scheduled"}]

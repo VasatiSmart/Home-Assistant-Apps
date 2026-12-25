@@ -36,7 +36,7 @@ def test_each_repository_has_license_identity_and_secret_ignore_rules(repository
 
 def test_app_descriptor_and_build_context_are_complete_without_lan_exposure():
     repository = yaml.safe_load((ROOT / "repository.yaml").read_text())
-    assert repository["name"] == "Home Assistant Apps"
+    assert repository["name"] == "Vasatismart's Home Assistant Apps"
     assert repository["maintainer"] == "Vasatismart"
     config = yaml.safe_load((APP / "config.yaml").read_text())
     assert config["version"] == "0.1.0"
@@ -70,7 +70,7 @@ def test_all_blueprint_urls_point_to_the_exact_shipped_paths():
         pass
     InputLoader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
     paths = sorted(BLUEPRINTS.rglob("*.yaml"))
-    assert len(paths) == 11
+    assert len(paths) == 9
     assert sum("DEPRECIATED" not in path.parts for path in paths) == 9
     for path in paths:
         document = yaml.load(path.read_text(), Loader=InputLoader)
@@ -92,7 +92,7 @@ def test_dependency_notice_inventory_points_to_real_verbatim_license_files():
 
 def test_published_readme_relative_links_resolve():
     docs = [repository / "README.md" for repository in REPOSITORIES]
-    docs += [REPOSITORIES[2] / "DOCUMENTATION.md", REPOSITORIES[2] / "blueprints/automation/keepup_reminder/DEPRECIATED/README.md"]
+    docs += [REPOSITORIES[2] / "DOCUMENTATION.md"]
     for doc in docs:
         for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", doc.read_text()):
             if "://" in link or link.startswith("#"):
