@@ -102,6 +102,70 @@ def test_filtered_mobile_completion_preserves_the_notified_occurrence() -> None:
     ).strip() == ""
 
 
+def test_filtered_mobile_reminder_title_can_be_omitted_from_message_body() -> None:
+    import jinja2
+    from types import SimpleNamespace
+
+    path = BLUEPRINT_DIR / "keepup_mobile_filtered_notifications.yaml"
+    document = yaml.load(path.read_text(encoding="utf-8"), Loader=BlueprintLoader)
+    inputs = document["blueprint"]["input"]
+    assert inputs["include_title_in_message"]["default"] is True
+    assert "[Title]" in inputs["notification_title"]["description"]
+    assert document["variables"]["include_title_in_message"] == "include_title_in_message"
+
+    def walk(value: object):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    send_actions = [
+        node
+        for node in walk(document["action"])
+        if isinstance(node, dict)
+        and node.get("domain") == "mobile_app"
+        and node.get("type") == "notify"
+        and node.get("message") != "clear_notification"
+    ]
+    assert len(send_actions) == 2
+    templates = [action["message"] for action in send_actions]
+    assert all("include_title_in_message" in template for template in templates)
+
+    env = jinja2.Environment()
+    context = {
+        "include_title_in_message": False,
+        "include_priority": True,
+        "include_due_date": False,
+        "include_description": False,
+        "trigger_name": "",
+        "formatted_due_date": "",
+        "trigger": SimpleNamespace(
+            platform="event",
+            event=SimpleNamespace(
+                data={
+                    "title": "Test reminder",
+                    "priority": "high",
+                    "due_date": None,
+                    "description": "",
+                    "status": "due",
+                }
+            ),
+        ),
+        "repeat": SimpleNamespace(
+            item={"title": "Test reminder", "priority": "high", "due_date": None, "description": "", "overdue": False}
+        ),
+    }
+    for template in templates:
+        compiled = env.from_string(template)
+        assert compiled.render(**context).strip() == "Priority: high"
+        context["include_title_in_message"] = True
+        assert compiled.render(**context).strip() == "Test reminder | Priority: high"
+        context["include_title_in_message"] = False
+
+
 def test_assist_completion_requires_the_announced_occurrence_timestamp() -> None:
     text = (BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml").read_text(
         encoding="utf-8"
@@ -440,6 +504,7 @@ def test_mobile_notification_group_and_channel_are_configurable_separately() -> 
 def main() -> None:
     test_notification_blueprints_are_valid_yaml()
     test_due_dates_are_formatted_after_local_conversion()
+    test_filtered_mobile_reminder_title_can_be_omitted_from_message_body()
     test_assist_timezones_use_the_integration_formatter()
     test_assist_announcements_do_not_trigger_on_edits()
     test_smart_home_actions_run_independently()
