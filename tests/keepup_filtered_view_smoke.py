@@ -49,7 +49,7 @@ def test_filtered_completion_renders_server_returned_occurrence() -> None:
     assert "card.remove()" in completion_handler
 
 
-def test_completion_modal_has_person_choice_and_separate_actions() -> None:
+def test_completion_modal_defaults_to_no_person_and_has_separate_actions() -> None:
     markup = (GUI / "reminder-modals.html").read_text(encoding="utf-8")
     css = (GUI / "style.css").read_text(encoding="utf-8")
     completion_modal = markup.split('id="complete-reminder-modal"', 1)[1]
@@ -57,6 +57,8 @@ def test_completion_modal_has_person_choice_and_separate_actions() -> None:
     assert 'id="completion-parent-checkbox"' in completion_modal
     assert 'id="completion-subtasks-list"' in completion_modal
     assert 'id="completion-person-select"' in completion_modal
+    assert '<option value="0">No person — complete without points</option>' in completion_modal
+    assert 'Choose a person...' not in completion_modal
     assert 'id="confirm-reminder-completion"' in completion_modal
     assert 'id="cancel-reminder-completion"' in completion_modal
     modal_logic = (GUI / "modal-logic.js").read_text(encoding="utf-8")

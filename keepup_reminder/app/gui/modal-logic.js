@@ -650,7 +650,8 @@
     feedback.textContent = '';
     feedback.className = 'modal-form-feedback';
     feedback.style.display = 'none';
-    select.innerHTML = '<option value="">Choose a person...</option><option value="0">No person — complete without points</option>';
+    select.innerHTML = '<option value="0">No person — complete without points</option>';
+    select.value = '0';
     subtaskList.innerHTML = '';
     subtaskSection.style.display = 'none';
     parentCheckbox.checked = false;
