@@ -56,6 +56,29 @@ class ServiceLifecycleTest(unittest.TestCase):
         removal = removal_names(self.tree)
         self.assertTrue(setup_names.issubset(removal))
 
+    def test_ingress_session_is_validated_periodically_and_unloaded(self):
+        source = INIT.read_text()
+        self.assertIn("async_validate_ingress_session(hass)", source)
+        self.assertIn("timedelta(seconds=50)", source)
+        self.assertIn("'ingress_session_validator'", source)
+        self.assertIn("'ingress_session_validator'", source[source.index("async_unload_entry"):])
+
+    def test_backend_preflight_runs_before_platform_setup(self):
+        setup = next(
+            node for node in ast.walk(self.tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "async_setup_entry"
+        )
+        calls = {
+            ast.unparse(node.func): node.lineno
+            for node in ast.walk(setup)
+            if isinstance(node, ast.Call)
+        }
+        self.assertLess(
+            calls["async_check_backend"],
+            calls["hass.config_entries.async_forward_entry_setups"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

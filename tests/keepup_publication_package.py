@@ -39,11 +39,13 @@ def test_app_descriptor_and_build_context_are_complete_without_lan_exposure():
     assert repository["name"] == "Vasatismart's Home Assistant Apps"
     assert repository["maintainer"] == "Vasatismart"
     config = yaml.safe_load((APP / "config.yaml").read_text())
-    assert config["version"] == "0.1.0"
+    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", config["version"])
     assert config["options"]["expose_lan"] is False
     assert config["ports"]["11446/tcp"] is None
     assert config["ingress"] is True
     docker = (APP / "Dockerfile").read_text()
+    version_label = re.search(r'io\.hass\.version="([^"]+)"', docker)
+    assert version_label and version_label.group(1) == config["version"]
     assert 'org.opencontainers.image.licenses="GPL-3.0-or-later"' in docker
     assert 'CMD ["/run.sh"]' in docker
     for line in docker.splitlines():
@@ -54,6 +56,7 @@ def test_app_descriptor_and_build_context_are_complete_without_lan_exposure():
 
 def test_installable_component_has_manifest_translations_and_license():
     manifest = json.loads((COMPONENT / "manifest.json").read_text())
+    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", manifest["version"])
     assert manifest["domain"] == COMPONENT.name == "keepup_reminder"
     assert manifest["codeowners"] == ["@vasatismart"]
     assert manifest["iot_class"] == "local_polling"

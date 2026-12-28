@@ -211,6 +211,87 @@ def test_prepare_ingress_session_installs_supervisor_cookie():
     assert helpers.get_api_session(hass) is session
 
 
+def test_validate_ingress_session_recreates_stale_cookie():
+    helpers = load_helpers()
+    supervisor_calls = []
+    created_sessions = iter(["old-session", "new-session"])
+
+    class CreateSessionOptions:
+        def __init__(self, user_id):
+            self.user_id = user_id
+
+    class FakeIngress:
+        async def create_session(self, options):
+            supervisor_calls.append(("create", options.user_id))
+            return next(created_sessions)
+
+        async def validate_session(self, session):
+            supervisor_calls.append(("validate", session))
+            raise RuntimeError("Supervisor no longer recognizes the session")
+
+    class FakeUser:
+        id = "owner-user-id"
+        is_owner = True
+        is_active = True
+
+    async def async_get_users():
+        return [FakeUser()]
+
+    handler = types.ModuleType("homeassistant.components.hassio.handler")
+    handler.get_supervisor_client = lambda _hass: types.SimpleNamespace(
+        ingress=FakeIngress()
+    )
+    components = types.ModuleType("homeassistant.components")
+    hassio = types.ModuleType("homeassistant.components.hassio")
+    models = types.ModuleType("aiohasupervisor.models")
+    models.CreateSessionOptions = CreateSessionOptions
+    sys.modules["homeassistant.components"] = components
+    sys.modules["homeassistant.components.hassio"] = hassio
+    sys.modules["homeassistant.components.hassio.handler"] = handler
+    sys.modules["aiohasupervisor"] = types.ModuleType("aiohasupervisor")
+    sys.modules["aiohasupervisor.models"] = models
+    sys.modules["yarl"] = types.SimpleNamespace(URL=str)
+
+    hass = FakeHass(resolved_url="http://192.168.1.20:8123", session=FakeSession({}))
+    hass.auth = types.SimpleNamespace(async_get_users=async_get_users)
+    base_url = "/api/hassio_ingress/addon-token"
+    asyncio.run(helpers.async_prepare_ingress_session(hass, base_url))
+    ingress_session = helpers.get_api_session(hass)
+
+    renewed = asyncio.run(helpers.async_validate_ingress_session(hass))
+
+    assert renewed is True
+    assert supervisor_calls == [
+        ("create", "owner-user-id"),
+        ("validate", "old-session"),
+        ("create", "owner-user-id"),
+    ]
+    assert ingress_session.cookie_jar.cookies == {"ingress_session": "new-session"}
+
+
+def test_backend_preflight_surfaces_forbidden_ingress_response():
+    helpers = load_helpers()
+    base_url = "/api/hassio_ingress/addon-token"
+    check_url = "http://homeassistant.local:8123/api/hassio_ingress/addon-token/server_time"
+    hass = FakeHass(
+        resolved_url="http://homeassistant.local:8123",
+        session=FakeSession({check_url: FakeResponse(403, "403: Forbidden")}),
+    )
+
+    try:
+        asyncio.run(helpers.async_check_backend(hass, base_url))
+    except RuntimeError as exc:
+        assert "403" in str(exc)
+    else:
+        raise AssertionError("backend preflight must surface an Ingress authorization failure")
+
+    working_hass = FakeHass(
+        resolved_url="http://homeassistant.local:8123",
+        session=FakeSession({check_url: FakeResponse(200, {"time": "now"})}),
+    )
+    assert asyncio.run(helpers.async_check_backend(working_hass, base_url)) is None
+
+
 def test_fetch_all_reminders_strict_mode_reports_http_errors():
     helpers = load_helpers()
     reminders_url = "http://localhost:11446/reminders"
@@ -433,6 +514,8 @@ def test_integration_is_explicitly_single_instance():
 def main():
     test_normalize_api_url()
     test_prepare_ingress_session_installs_supervisor_cookie()
+    test_validate_ingress_session_recreates_stale_cookie()
+    test_backend_preflight_surfaces_forbidden_ingress_response()
     test_fetch_people_and_tags()
     test_fetch_all_reminders_strict_mode_reports_http_errors()
     test_fetch_all_reminders_paginates()
