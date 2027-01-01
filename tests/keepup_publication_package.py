@@ -82,6 +82,24 @@ def test_all_blueprint_urls_point_to_the_exact_shipped_paths():
         assert document["blueprint"]["source_url"] == expected
 
 
+def test_blueprint_import_badges_use_canonical_my_home_assistant_links():
+    readme = (REPOSITORIES[2] / "README.md").read_text(encoding="utf-8")
+    assert "my.home-assistant.com" not in readme
+    assert readme.count("https://my.home-assistant.io/badges/blueprint_import.svg") == 10
+    links = re.findall(
+        r"\]\((https://my\.home-assistant\.io/redirect/blueprint_import/\?blueprint_url=[^)]+)\)",
+        readme,
+    )
+    assert len(links) == 10
+    imported = {unquote(link.split("blueprint_url=", 1)[1]) for link in links}
+    expected = {
+        "https://github.com/vasatismart/Keepup-Reminder-Home-Assistant-Blueprints/blob/main/"
+        + path.relative_to(REPOSITORIES[2]).as_posix()
+        for path in BLUEPRINTS.rglob("*.yaml")
+    }
+    assert imported == expected
+
+
 def test_dependency_notice_inventory_points_to_real_verbatim_license_files():
     records = json.loads((APP / "third_party_licenses/manifest.json").read_text())
     assert records
