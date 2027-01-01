@@ -1,5 +1,5 @@
 name: "KeepUp Reminders"
-version: "0.2.0"
+version: "0.2.1"
 slug: "keepup_reminder"
 description: "A reminder management system built for Home Assistant"
 url: "https://github.com/vasatismart/Home-Assistant-Apps/tree/main/keepup_reminder"

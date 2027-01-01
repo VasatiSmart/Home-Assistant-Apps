@@ -21,8 +21,8 @@
 
 # Import the necessary components for schema definition
 import re
-from typing import List, Optional, Any, Dict
-from pydantic import BaseModel, ConfigDict, Field, field_validator, field_serializer
+from typing import Annotated, List, Optional, Any, Dict
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_serializer
 from datetime import datetime, timezone
 from enum import Enum
 
@@ -34,6 +34,9 @@ def _validate_optional_hex_color(value: Optional[str]) -> Optional[str]:
     if not re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value):
         raise ValueError("Color must be a CSS hex color")
     return value
+
+
+OptionalHexColor = Annotated[Optional[str], BeforeValidator(_validate_optional_hex_color)]
 
 # =============================================================================
 # TAG ALIAS SCHEMAS
@@ -117,23 +120,20 @@ class TagBase(BaseModel):
     name: str                    # The tag name (e.g., "work", "home", "urgent")
     color: Optional[str] = None  # Optional hex color for visual identification
 
-class TagCreate(TagBase):
+class TagWriteBase(TagBase):
+    color: OptionalHexColor = None
+
+class TagCreate(TagWriteBase):
     """
     Schema for creating a new tag.
     
     Used when the API receives a request to create a new tag.
     Inherits all fields from TagBase.
     """
-    @field_validator("color")
-    @classmethod
-    def validate_color(cls, value):
-        return _validate_optional_hex_color(value)
+    pass
 
-class TagUpdate(TagBase):
-    @field_validator("color")
-    @classmethod
-    def validate_color(cls, value):
-        return _validate_optional_hex_color(value)
+class TagUpdate(TagWriteBase):
+    pass
 
 class Tag(TagBase):
     """
@@ -186,23 +186,20 @@ class PersonBase(BaseModel):
     color: Optional[str] = None  # Optional hex color for visual identification
     score: Optional[int] = None  # Score for this person
 
-class PersonCreate(PersonBase):
+class PersonWriteBase(PersonBase):
+    color: OptionalHexColor = None
+
+class PersonCreate(PersonWriteBase):
     """
     Schema for creating a new person.
     
     Used when the API receives a request to create a new person.
     Inherits all fields from PersonBase.
     """
-    @field_validator("color")
-    @classmethod
-    def validate_color(cls, value):
-        return _validate_optional_hex_color(value)
+    pass
 
-class PersonUpdate(PersonBase):
-    @field_validator("color")
-    @classmethod
-    def validate_color(cls, value):
-        return _validate_optional_hex_color(value)
+class PersonUpdate(PersonWriteBase):
+    pass
 
 class Person(PersonBase):
     """
@@ -289,12 +286,8 @@ class ReminderCreate(ReminderBase):
     """
     tag_ids: List[int] = []  # IDs of tags to assign to this reminder
     person_ids: List[int] = []  # IDs of people to assign to this reminder
+    color: OptionalHexColor = None
     timezone: Optional[str] = Field(None, description="User's timezone for parsing (e.g., 'America/New_York')")
-
-    @field_validator("color")
-    @classmethod
-    def validate_color(cls, value):
-        return _validate_optional_hex_color(value)
 
 class SubtaskBase(BaseModel):
     title: str

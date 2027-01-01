@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ast
+import importlib
 import importlib.util
 import pathlib
 import unittest
@@ -68,6 +69,93 @@ class CalendarContractTest(unittest.TestCase):
             self.assertEqual(update_args.args[2].arg, "event")
             self.assertEqual([arg.arg for arg in update_args.args[-2:]], ["recurrence_id", "recurrence_range"])
             self.assertEqual([arg.arg for arg in delete_args.args[-2:]], ["recurrence_id", "recurrence_range"])
+
+    def test_calendar_write_methods_share_request_context(self):
+        tree = ast.parse((ROOT / "../Keepup-Reminder-Home-Assistant-Integration/custom_components/keepup_reminder" / "calendar.py").read_text())
+        classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name.endswith("Calendar")]
+        for cls in classes:
+            methods = {node.name: node for node in cls.body if isinstance(node, ast.AsyncFunctionDef)}
+            for name in ("async_create_event", "async_update_event", "async_delete_event"):
+                with self.subTest(calendar=cls.name, method=name):
+                    self.assertTrue(
+                        any(
+                            isinstance(node, ast.Call)
+                            and isinstance(node.func, ast.Name)
+                            and node.func.id == "_calendar_write_request"
+                            for node in ast.walk(methods[name])
+                        )
+                    )
+
+
+class CalendarRequestRuntimeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_shared_request_preserves_json_payload_and_parses_success(self):
+        calendar = importlib.import_module("custom_components.keepup_reminder.calendar")
+
+        class _Response:
+            status = 201
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def json(self):
+                return {"id": 41}
+
+            async def text(self):
+                return "unexpected response"
+
+        class _Session:
+            def __init__(self):
+                self.calls = []
+
+            def post(self, url, **kwargs):
+                self.calls.append((url, kwargs))
+                return _Response()
+
+        session = _Session()
+        payload = {"title": "Calendar reminder"}
+        result = await calendar._calendar_write_request(
+            session,
+            "post",
+            "http://backend/reminders",
+            201,
+            json_payload=payload,
+            read_json=True,
+        )
+        self.assertEqual(result, (201, {"id": 41}))
+        self.assertEqual(
+            session.calls,
+            [("http://backend/reminders", {
+                "json": payload,
+                "headers": {"Content-Type": "application/json"},
+            })],
+        )
+
+    async def test_shared_request_returns_error_body_for_unexpected_status(self):
+        calendar = importlib.import_module("custom_components.keepup_reminder.calendar")
+
+        class _Response:
+            status = 503
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def text(self):
+                return "simulated outage"
+
+        class _Session:
+            def delete(self, url, **kwargs):
+                return _Response()
+
+        result = await calendar._calendar_write_request(
+            _Session(), "delete", "http://backend/reminders/41", 204
+        )
+        self.assertEqual(result, (503, "simulated outage"))
 
 
 if __name__ == "__main__":

@@ -86,6 +86,34 @@ class TodoOutageContractTest(unittest.TestCase):
                         f"{class_name}.{action} logs failed HTTP responses instead of raising",
                     )
 
+    def test_writable_todo_crud_methods_share_one_request_context(self):
+        classes = {
+            node.name: node for node in TODO_TREE.body
+            if isinstance(node, ast.ClassDef)
+        }
+        writable = [
+            name for name in classes
+            if name.endswith("TodoListEntity")
+            or name.endswith("RandomRemindersTodoList")
+        ]
+        actions = ("async_create_todo_item", "async_update_todo_item", "async_delete_todo_items")
+        for class_name in writable:
+            for action in actions:
+                with self.subTest(entity=class_name, action=action):
+                    method = next(
+                        node for node in classes[class_name].body
+                        if isinstance(node, ast.AsyncFunctionDef) and node.name == action
+                    )
+                    self.assertTrue(
+                        any(
+                            isinstance(node, ast.Call)
+                            and isinstance(node.func, ast.Name)
+                            and node.func.id == "_todo_write_request"
+                            for node in ast.walk(method)
+                        ),
+                        f"{class_name}.{action} duplicates HTTP request context handling",
+                    )
+
     def test_failed_list_refreshes_preserve_last_successful_snapshot(self):
         for class_name in ("RecentRemindersTodoList", "UpcomingRemindersTodoList", "RandomRemindersTodoList"):
             cls = next(node for node in TODO_TREE.body if isinstance(node, ast.ClassDef) and node.name == class_name)
@@ -128,6 +156,189 @@ class _Session503:
 
 
 class TodoOutageRuntimeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_shared_write_request_passes_json_headers_and_expected_status(self):
+        todo = importlib.import_module("custom_components.keepup_reminder.todo")
+
+        class _Response:
+            status = 201
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def text(self):
+                return "unexpected response"
+
+        class _Session:
+            def __init__(self):
+                self.calls = []
+
+            def post(self, url, **kwargs):
+                self.calls.append(("post", url, kwargs))
+                return _Response()
+
+        session = _Session()
+        payload = {"title": "Test"}
+        result = await todo._todo_write_request(
+            session, "post", "http://backend/reminders", 201, json_payload=payload
+        )
+
+        self.assertEqual(result, (201, None))
+        self.assertEqual(
+            session.calls,
+            [("post", "http://backend/reminders", {
+                "json": payload,
+                "headers": {"Content-Type": "application/json"},
+            })],
+        )
+
+    async def test_shared_write_request_returns_error_body_for_unexpected_status(self):
+        todo = importlib.import_module("custom_components.keepup_reminder.todo")
+
+        class _Response:
+            status = 503
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def text(self):
+                return "simulated outage"
+
+        class _Session:
+            def delete(self, url):
+                return _Response()
+
+        result = await todo._todo_write_request(
+            _Session(), "delete", "http://backend/reminders/7", 204
+        )
+        self.assertEqual(result, (503, "simulated outage"))
+
+    async def test_writable_lists_keep_crud_requests_and_refresh_paths(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        todo = importlib.import_module("custom_components.keepup_reminder.todo")
+
+        class _Response:
+            def __init__(self, status, payload=None):
+                self.status = status
+                self.payload = payload
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def text(self):
+                return ""
+
+            async def json(self):
+                return self.payload
+
+        class _Session:
+            def __init__(self):
+                self.calls = []
+
+            def get(self, url, **kwargs):
+                self.calls.append(("get", url, kwargs))
+                return _Response(200, [])
+
+            def post(self, url, **kwargs):
+                self.calls.append(("post", url, kwargs))
+                return _Response(201)
+
+            def put(self, url, **kwargs):
+                self.calls.append(("put", url, kwargs))
+                return _Response(200)
+
+            def delete(self, url, **kwargs):
+                self.calls.append(("delete", url, kwargs))
+                return _Response(204)
+
+        classes = (
+            "TagTodoListEntity",
+            "PersonTodoListEntity",
+            "RecentRemindersTodoList",
+            "UpcomingRemindersTodoList",
+            "RandomRemindersTodoList",
+            "PersonRandomRemindersTodoList",
+            "TagRandomRemindersTodoList",
+        )
+        for class_name in classes:
+            with self.subTest(entity=class_name):
+                entity = object.__new__(getattr(todo, class_name))
+                entity.hass = object()
+                entity._reminders_url = "http://backend/reminders"
+                entity._attr_name = class_name
+                entity._reminders = []
+                entity._tag = {"id": 23, "name": "Work"}
+                entity._person = {"id": 17, "name": "Alex"}
+                entity.coordinator = SimpleNamespace(
+                    data={"tag_reminders": {23: []}, "person_reminders": {17: []}},
+                    async_request_refresh=AsyncMock(),
+                )
+                session = _Session()
+                item = todo.TodoItem(summary="created")
+                updated = todo.TodoItem(summary="updated", uid="7")
+                fetch = AsyncMock(return_value=[])
+
+                with patch.object(todo, "async_get_clientsession", return_value=session):
+                    with patch.object(todo, "fetch_all_reminders", new=fetch):
+                        await entity.async_create_todo_item(item)
+                        await entity.async_update_todo_item(updated)
+                        await entity.async_delete_todo_items(["7", "8"])
+
+                writes = [call for call in session.calls if call[0] != "get"]
+                self.assertEqual(
+                    [(method, url) for method, url, _ in writes],
+                    [
+                        ("post", "http://backend/reminders"),
+                        ("put", "http://backend/reminders/7"),
+                        ("delete", "http://backend/reminders/7"),
+                        ("delete", "http://backend/reminders/8"),
+                    ],
+                )
+                for method, _, kwargs in writes[:2]:
+                    self.assertEqual(kwargs["headers"], {"Content-Type": "application/json"})
+                    self.assertEqual(kwargs["json"]["title"], "created" if method == "post" else "updated")
+
+                if class_name.startswith("Tag"):
+                    self.assertIn(23, writes[0][2]["json"]["tag_ids"])
+                elif class_name.startswith("Person"):
+                    self.assertIn(17, writes[0][2]["json"]["person_ids"])
+
+                if class_name in {"TagTodoListEntity", "PersonTodoListEntity"}:
+                    self.assertEqual(entity.coordinator.async_request_refresh.await_count, 3)
+                elif class_name in {"RecentRemindersTodoList", "UpcomingRemindersTodoList", "RandomRemindersTodoList"}:
+                    self.assertEqual(sum(call[0] == "get" for call in session.calls), 3)
+                else:
+                    self.assertEqual(fetch.await_count, 3)
+
+    async def test_person_and_tag_todo_entities_expose_filter_identity(self):
+        todo = importlib.import_module("custom_components.keepup_reminder.todo")
+        person = object.__new__(todo.PersonTodoListEntity)
+        person._person = {"id": 17, "name": "Alex"}
+        tag = object.__new__(todo.TagTodoListEntity)
+        tag._tag = {"id": 23, "name": "Work"}
+        random_person = object.__new__(todo.PersonRandomRemindersTodoList)
+        random_person._person = {"id": 17, "name": "Alex"}
+        random_tag = object.__new__(todo.TagRandomRemindersTodoList)
+        random_tag._tag = {"id": 23, "name": "Work"}
+
+        expected = {
+            "person": {"keepup_filter_type": "person", "keepup_id": 17, "keepup_name": "Alex"},
+            "tag": {"keepup_filter_type": "tag", "keepup_id": 23, "keepup_name": "Work"},
+        }
+        for entity, kind in ((person, "person"), (random_person, "person"), (tag, "tag"), (random_tag, "tag")):
+            with self.subTest(entity=type(entity).__name__):
+                self.assertEqual(entity.extra_state_attributes, expected[kind])
+
     async def test_recent_create_503_is_reported_to_home_assistant(self):
         todo = importlib.import_module("custom_components.keepup_reminder.todo")
         entity = object.__new__(todo.RecentRemindersTodoList)

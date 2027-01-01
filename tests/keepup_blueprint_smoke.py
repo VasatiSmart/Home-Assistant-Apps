@@ -55,7 +55,7 @@ def test_mobile_completion_action_preserves_notification_occurrence() -> None:
     text = (BLUEPRINT_DIR / "keepup_mobile_due_reminder_notifications.yaml").read_text(
         encoding="utf-8"
     )
-    assert text.count('action: "KEEPUP_ACTION_{{ mobile_action_scope }}_COMPLETE_') == 2
+    assert text.count('action: "KEEPUP_ACTION_{{ mobile_action_scope }}_COMPLETE_') == 1
     assert "dict()).due_date }}" in text
     assert "action.replace('KEEPUP_ACTION_' ~ mobile_action_scope ~ '_COMPLETE_', '', 1)" in text
     assert 'expected_due_date: "{{ expected_due_date }}"' in text
@@ -168,13 +168,59 @@ def test_filtered_mobile_reminder_title_can_be_omitted_from_message_body() -> No
 
 
 def test_assist_completion_requires_the_announced_occurrence_timestamp() -> None:
-    text = (BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml").read_text(
-        encoding="utf-8"
-    )
+    path = BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml"
+    text = path.read_text(encoding="utf-8")
     assert 'occurrence {{ (trigger.event.data' in text
-    assert "words[loop.index0 + 1]" in text
     assert 'expected_due_date: "{{ expected_due_date | trim }}"' in text
     assert "trigger.platform == 'conversation'" in text
+
+
+def test_assist_blueprint_does_not_keep_the_unused_reminder_id_parser() -> None:
+    document = yaml.load(
+        (BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml").read_text(encoding="utf-8"),
+        Loader=BlueprintLoader,
+    )
+    assert "reminder_id" not in document["variables"]
+
+
+def test_assist_complete_and_postpone_matchers_ignore_occurrence_and_duration_tokens() -> None:
+    import ast
+    import jinja2
+
+    document = yaml.load(
+        (BLUEPRINT_DIR / "keepup_assist_due_announcements.yaml").read_text(encoding="utf-8"),
+        Loader=BlueprintLoader,
+    )
+
+    def walk(value: object):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    matching_templates = [
+        node["matching_reminders"]
+        for node in walk(document["action"])
+        if isinstance(node, dict) and "matching_reminders" in node
+    ]
+    assert len(matching_templates) == 2
+
+    reminders = [
+        {"id": 42, "title": "Buy groceries", "completed": False},
+        {"id": 43, "title": "Buy groceries and coffee", "completed": False},
+    ]
+    env = jinja2.Environment()
+    cases = (
+        ("complete reminder 42 occurrence 2026-12-21T09:00:00-06:00", 42),
+        ("postpone reminder 42 for 2 hours", 42),
+    )
+    for template, (command, expected_id) in zip(matching_templates, cases, strict=True):
+        context = {"voice_command_text": command, "reminder_lookup": {"reminders": reminders}}
+        result = ast.literal_eval(env.from_string(template).render(**context))
+        assert [item["id"] for item in result] == [expected_id]
 
 
 def test_assist_tutorial_speech_can_be_disabled_without_changing_actions() -> None:
@@ -533,11 +579,11 @@ def test_dynamic_person_and_tag_entity_selectors_feed_blueprint_filters() -> Non
 
         assert person_selector["multiple"] is True
         assert person_selector["filter"] == [
-            {"domain": "sensor", "integration": "keepup_reminder", "device": {"model": "KeepUp Person Filter"}}
+            {"domain": "todo", "integration": "keepup_reminder", "device": {"model": "Person"}}
         ]
         assert tag_selector["multiple"] is True
         assert tag_selector["filter"] == [
-            {"domain": "sensor", "integration": "keepup_reminder", "device": {"model": "KeepUp Tag Filter"}}
+            {"domain": "todo", "integration": "keepup_reminder", "device": {"model": "Tag"}}
         ]
 
         variables = document["variables"]
@@ -554,9 +600,9 @@ def test_dynamic_filter_templates_render_entity_ids_and_names_without_whitespace
     import jinja2
 
     attributes = {
-        "sensor.keepup_person_filter_alex": {"keepup_id": 17, "keepup_name": "Alex"},
-        "sensor.keepup_person_filter_blair": {"keepup_id": 19, "keepup_name": "Blair"},
-        "sensor.keepup_tag_filter_work": {"keepup_id": 23, "keepup_name": "Work"},
+        "todo.keepup_person_alex": {"keepup_id": 17, "keepup_name": "Alex"},
+        "todo.keepup_person_blair": {"keepup_id": 19, "keepup_name": "Blair"},
+        "todo.keepup_tag_work": {"keepup_id": 23, "keepup_name": "Work"},
     }
     environment = jinja2.Environment()
     environment.globals["state_attr"] = lambda entity_id, key: attributes.get(entity_id, {}).get(key)
@@ -572,8 +618,8 @@ def test_dynamic_filter_templates_render_entity_ids_and_names_without_whitespace
         document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
         variables = document["variables"]
         context = {
-            "person_entities": ["sensor.keepup_person_filter_alex", "sensor.keepup_person_filter_blair"],
-            "tag_entities": ["sensor.keepup_tag_filter_work"],
+            "person_entities": ["todo.keepup_person_alex", "todo.keepup_person_blair"],
+            "tag_entities": ["todo.keepup_tag_work"],
             "legacy_person_names": "Old Person",
             "legacy_tag_names": "Old Tag",
         }
@@ -665,7 +711,7 @@ def test_mobile_notification_actions_are_isolated_per_automation_instance() -> N
         action_templates = collect_action_templates(document["action"])
         route_conditions = collect_route_conditions(document["action"])
         assert action_templates, name
-        assert len(action_templates) == 6, name
+        assert len(action_templates) == (3 if name == "keepup_mobile_due_reminder_notifications.yaml" else 6), name
         assert len(route_conditions) == 3, name
 
         for scope in scopes:

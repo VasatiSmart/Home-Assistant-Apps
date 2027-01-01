@@ -1822,7 +1822,7 @@ function getBrowserTimezone() {
 
 function getUserTimezone() {
     try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const tz = getBrowserTimezone();
         if (tz && typeof tz === 'string') return tz;
     } catch (e) {}
     return window.DEFAULT_TIMEZONE || 'UTC';
@@ -1920,15 +1920,6 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
-}
-
-// Add this helper at the top (after other functions or imports)
-function getBrowserTimezone() {
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone;
-    } catch (e) {
-        return null;
-    }
 }
 
 // Modal submit handler moved to modal-logic.js
