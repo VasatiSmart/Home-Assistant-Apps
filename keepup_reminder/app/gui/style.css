@@ -2623,3 +2623,26 @@ main#filtered-root {
   #add-reminder-modal .modal-row-title .modal-form-cell:nth-child(2) { grid-column: 1 / -1 !important; }
   #add-reminder-modal .modal-actions-floating { left: 0.6rem; right: 0.6rem; bottom: max(0.6rem, env(safe-area-inset-bottom)); }
 }
+
+/* Rich include/exclude selectors inside the tag and people filter popovers. */
+.filter-selection-block { padding: 0.25rem 0 0.55rem; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.filter-selection-block + .filter-selection-block { padding-top: 0.6rem; }
+.filter-selection-block > strong { display: block; margin-bottom: 0.3rem; color: var(--accent-color); }
+.filter-match-label { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.25rem 0; }
+.filter-match-label select { max-width: 62%; padding: 0.2rem; }
+.filter-bulk-actions { display: flex; gap: 0.35rem; margin: 0.3rem 0; }
+.filter-bulk-actions button { width: auto; flex: 1; padding: 0.25rem 0.35rem; font-size: 0.76rem; }
+.filter-option-list { max-height: 8rem; overflow-y: auto; }
+.filter-option-list .checkbox-label, .filter-none-option { display: block; padding: 0.15rem 0; }
+.dropdown-content:has(.filter-selection-block) { max-height: min(70vh, 28rem); }
+@media (max-width: 900px) {
+  .dropdown-content:has(.filter-selection-block) { max-height: min(65vh, 24rem); }
+  .filter-option-list { max-height: 7rem; }
+}
+
+.advanced-filters { margin: 0.65rem 0; padding: 0.5rem 0.65rem; border: 1px solid rgba(255,255,255,0.14); border-radius: 0.5rem; }
+.advanced-filters > summary { cursor: pointer; color: var(--accent-color); font-weight: 600; }
+.advanced-filter-content { display: grid; gap: 0.4rem; margin-top: 0.65rem; }
+.advanced-filter-content label { margin: 0; }
+.filter-range-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+.filter-range-inputs input { min-width: 0; }

@@ -35,8 +35,8 @@ def test_action_id_routes_tagged_events_and_rejects_untagged_events():
         (ASSIST, "keepup.assist_reminder_list"),
     ):
         assert f'default: "{expected_default}"' in blueprint
-        assert 'action_id: "{{ event_action_id }}"' in blueprint
-        assert "{{ incoming_action_id and incoming_action_id == event_action_id }}" in blueprint
+        assert 'action_id: "{{ scoped_event_action_id }}"' in blueprint
+        assert "{{ incoming_action_id and incoming_action_id == scoped_event_action_id }}" in blueprint
         assert "{{ not incoming_action_id or incoming_action_id == event_action_id }}" not in blueprint
 
 
@@ -46,8 +46,9 @@ def test_assist_reminder_list_announces_one_complete_filtered_list():
     )[0]
     assert "{{ actionable_reminders | count > 0 }}" in list_handler
     assert list_handler.count("service: assist_satellite.announce") == 1
-    assert "repeat:" not in list_handler
-    assert "for item in actionable_reminders" in list_handler
+    assert 'for_each: "{{ actionable_reminders }}"' in list_handler
+    assert "service: keepup_reminder.format_datetime" in list_handler
+    assert "for item in formatted_reminder_entries" in list_handler
     assert "ns.entries | join('. ')" in list_handler
     assert "replace('[Count]', actionable_reminders | count | string)" in list_handler
     for selected_detail in ("include_due_date", "include_priority", "include_description"):

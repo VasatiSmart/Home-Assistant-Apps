@@ -40,3 +40,14 @@ def test_recurrence_is_derived_from_rule_without_a_separate_toggle():
     assert "is_recurring: !!(document.getElementById('reminder-rrule').value || '').trim()" in logic
     assert 'id="reminder-followup-enabled"' in markup
 
+
+def test_recurrence_field_links_to_rrule_help_in_a_new_tab():
+    markup = (ROOT / "reminder-modals.html").read_text(encoding="utf-8")
+    recurrence_cell = markup.split('id="reminder-rrule"', 1)[0].rsplit('<div class="modal-form-cell">', 1)[-1]
+    recurrence_cell += markup.split('id="reminder-rrule"', 1)[1].split('</div>', 1)[0]
+
+    assert 'href="https://icalendar.org/rrule-tool.html"' in recurrence_cell
+    assert 'target="_blank"' in recurrence_cell
+    assert 'rel="noopener noreferrer"' in recurrence_cell
+    assert "Need help?" in recurrence_cell
+    assert ">Create an RRULE</a>" in recurrence_cell

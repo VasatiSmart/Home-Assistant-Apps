@@ -64,7 +64,15 @@ const debouncedFilterChange = debounce(() => {
             remindersFilters.dateStart !== currentFilters.dateStart ||
             remindersFilters.dateEnd !== currentFilters.dateEnd ||
             remindersFilters.search !== currentFilters.search ||
-            remindersFilters.hideCompleted !== currentFilters.hideCompleted ||
+            remindersFilters.status !== currentFilters.status ||
+            remindersFilters.dueBucket !== currentFilters.dueBucket ||
+            remindersFilters.isRecurring !== currentFilters.isRecurring ||
+            remindersFilters.hasFollowup !== currentFilters.hasFollowup ||
+            remindersFilters.difficulty !== currentFilters.difficulty ||
+            remindersFilters.estimatedHoursMin !== currentFilters.estimatedHoursMin ||
+            remindersFilters.estimatedHoursMax !== currentFilters.estimatedHoursMax ||
+            remindersFilters.pointsMin !== currentFilters.pointsMin ||
+            remindersFilters.pointsMax !== currentFilters.pointsMax ||
             remindersFilters.noDueDate !== currentFilters.noDueDate ||
             remindersFilters.noTags !== currentFilters.noTags ||
             remindersFilters.noPeople !== currentFilters.noPeople;
@@ -246,10 +254,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareBtn) shareBtn.addEventListener('click', shareFilteredView);
     if (shareBtnMobile) shareBtnMobile.addEventListener('click', shareFilteredView);
     
-    // Hide completed filter
-    const hideCompletedCheckbox = document.getElementById('hide-completed-checkbox');
-    if (hideCompletedCheckbox) hideCompletedCheckbox.addEventListener('change', () => {
-        debouncedFilterChange();
+    document.querySelectorAll('.enhanced-filter-control').forEach(control => {
+        control.addEventListener('change', () => {
+            if (control.id === 'filter-due-bucket' && control.value) document.getElementById('filter-no-due-date').checked = false;
+            if (control.id === 'filter-due-bucket-mobile' && control.value) document.getElementById('filter-no-due-date-mobile').checked = false;
+            debouncedFilterChange();
+        });
+        if (control.type === 'number') control.addEventListener('input', debouncedFilterChange);
     });
     // Populate modal selects
     loadTags('reminder-tags-checkboxes');
@@ -364,6 +375,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     if (filterNoDueDate) filterNoDueDate.addEventListener('change', () => {
+        if (filterNoDueDate.checked) document.getElementById('filter-due-bucket').value = '';
         debouncedFilterChange();
     });
     
@@ -457,7 +469,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     if (hideCompletedCheckboxMobile) hideCompletedCheckboxMobile.addEventListener('change', debouncedFilterChange);
-    if (noDueDateElementMobile) noDueDateElementMobile.addEventListener('change', debouncedFilterChange);
+    if (noDueDateElementMobile) noDueDateElementMobile.addEventListener('change', () => {
+        if (noDueDateElementMobile.checked) document.getElementById('filter-due-bucket-mobile').value = '';
+        debouncedFilterChange();
+    });
     
     // Mobile "no tags" and "no people" event listeners
     const noTagsElementMobile = document.getElementById('filter-no-tags-mobile');
@@ -725,8 +740,34 @@ function synchronizeFilterStates() {
         const desktopDateEnd = document.getElementById('filter-date-end');
         if (mobileDateEnd && desktopDateEnd) desktopDateEnd.value = mobileDateEnd.value;
     }
-}
 
+    // Keep the duplicated desktop/mobile entity selectors in sync across resizes.
+    const sourceSuffix = isMobile ? '' : '-mobile';
+    const targetSuffix = isMobile ? '-mobile' : '';
+    [
+        'filter-status', 'filter-due-bucket', 'filter-recurring', 'filter-followup',
+        'filter-difficulty', 'filter-hours-min', 'filter-hours-max', 'filter-points-min', 'filter-points-max'
+    ].forEach(baseId => {
+        const source = document.getElementById(baseId + sourceSuffix);
+        const target = document.getElementById(baseId + targetSuffix);
+        if (source && target) {
+            if (source.type === 'checkbox') target.checked = source.checked;
+            else target.value = source.value;
+        }
+    });
+    ['tag', 'person'].forEach(entity => {
+        const source = document.getElementById(`filter-${entity === 'tag' ? 'tags' : 'people'}-checkboxes${sourceSuffix}`);
+        const target = document.getElementById(`filter-${entity === 'tag' ? 'tags' : 'people'}-checkboxes${targetSuffix}`);
+        if (!source || !target) return;
+        ['include', 'exclude'].forEach(kind => {
+            const selected = new Set(Array.from(source.querySelectorAll(`.filter-${kind}-option:checked`)).map(cb => cb.value));
+            target.querySelectorAll(`.filter-${kind}-option`).forEach(cb => { cb.checked = selected.has(cb.value); });
+            const mode = source.querySelector(`[data-filter-match="${entity}_${kind}"]`);
+            const targetMode = target.querySelector(`[data-filter-match="${entity}_${kind}"]`);
+            if (mode && targetMode) targetMode.value = mode.value;
+        });
+    });
+}
 // Calculate relative date based on value and unit
 function calculateRelativeDate(value, unit, isAgo) {
     if (!value || !unit || value <= 0) return null;
@@ -796,7 +837,9 @@ function getCurrentFilters() {
     
     // Get filter elements - use mobile versions if on mobile, otherwise use desktop versions
     let noTagsElement, noPeopleElement, filterTagsCheckboxes, filterPeopleCheckboxes;
-    let filterPriority, filterColor, searchBox, orderBy, hideCompletedCheckbox, noDueDateElement;
+    let filterPriority, filterColor, searchBox, orderBy, noDueDateElement;
+    let statusElement, dueBucketElement, recurringElement, followupElement, difficultyElement;
+    let hoursMinElement, hoursMaxElement, pointsMinElement, pointsMaxElement;
     
     if (isMobile) {
         // On mobile, use mobile-specific elements
@@ -808,8 +851,16 @@ function getCurrentFilters() {
         filterColor = document.getElementById('filter-color-mobile');
         searchBox = document.getElementById('search-box-mobile');
         orderBy = document.getElementById('order-by-mobile');
-        hideCompletedCheckbox = document.getElementById('hide-completed-checkbox-mobile');
         noDueDateElement = document.getElementById('filter-no-due-date-mobile');
+        statusElement = document.getElementById('filter-status-mobile');
+        dueBucketElement = document.getElementById('filter-due-bucket-mobile');
+        recurringElement = document.getElementById('filter-recurring-mobile');
+        followupElement = document.getElementById('filter-followup-mobile');
+        difficultyElement = document.getElementById('filter-difficulty-mobile');
+        hoursMinElement = document.getElementById('filter-hours-min-mobile');
+        hoursMaxElement = document.getElementById('filter-hours-max-mobile');
+        pointsMinElement = document.getElementById('filter-points-min-mobile');
+        pointsMaxElement = document.getElementById('filter-points-max-mobile');
     } else {
         // On desktop, use desktop elements
         noTagsElement = document.getElementById('filter-no-tags');
@@ -820,8 +871,16 @@ function getCurrentFilters() {
         filterColor = document.getElementById('filter-color');
         searchBox = document.getElementById('search-box');
         orderBy = document.getElementById('order-by');
-        hideCompletedCheckbox = document.getElementById('hide-completed-checkbox');
         noDueDateElement = document.getElementById('filter-no-due-date');
+        statusElement = document.getElementById('filter-status');
+        dueBucketElement = document.getElementById('filter-due-bucket');
+        recurringElement = document.getElementById('filter-recurring');
+        followupElement = document.getElementById('filter-followup');
+        difficultyElement = document.getElementById('filter-difficulty');
+        hoursMinElement = document.getElementById('filter-hours-min');
+        hoursMaxElement = document.getElementById('filter-hours-max');
+        pointsMinElement = document.getElementById('filter-points-min');
+        pointsMaxElement = document.getElementById('filter-points-max');
     }
     
     // Due-date range: use only the controls for the active layout. Do not fall back to the other
@@ -855,19 +914,35 @@ function getCurrentFilters() {
         }
     }
     
+    const selectedValues = (root, selector) => root ? Array.from(root.querySelectorAll(`${selector}:checked`)).map(cb => Number(cb.value)).filter(Number.isFinite) : [];
+    const matchValue = (root, selector) => root?.querySelector(`[data-filter-match="${selector}"]`)?.value || 'any';
     const colorFilterOn = filterColor && filterColor.dataset.colorFilter === 'active';
     return {
         noTags: noTagsElement ? noTagsElement.checked : false,
         noPeople: noPeopleElement ? noPeopleElement.checked : false,
-        tagIds: noTagsElement && noTagsElement.checked ? [] : (filterTagsCheckboxes ? getCheckedValues(filterTagsCheckboxes) : []),
-        personIds: noPeopleElement && noPeopleElement.checked ? [] : (filterPeopleCheckboxes ? getCheckedValues(filterPeopleCheckboxes) : []),
+        tagIds: noTagsElement && noTagsElement.checked ? [] : selectedValues(filterTagsCheckboxes, '.filter-include-option'),
+        personIds: noPeopleElement && noPeopleElement.checked ? [] : selectedValues(filterPeopleCheckboxes, '.filter-include-option'),
+        excludeTagIds: selectedValues(filterTagsCheckboxes, '.filter-exclude-option'),
+        excludePersonIds: selectedValues(filterPeopleCheckboxes, '.filter-exclude-option'),
+        tagMatch: matchValue(filterTagsCheckboxes, 'tag_include'),
+        personMatch: matchValue(filterPeopleCheckboxes, 'person_include'),
+        excludeTagMatch: matchValue(filterTagsCheckboxes, 'tag_exclude'),
+        excludePersonMatch: matchValue(filterPeopleCheckboxes, 'person_exclude'),
         priority: filterPriority ? filterPriority.value : '',
         color: colorFilterOn && filterColor ? filterColor.value : '',
         dateStart: finalDateStart,
         dateEnd: finalDateEnd,
         search: searchBox ? searchBox.value.trim().toLowerCase() : '',
         orderByValue: orderBy ? orderBy.value : '',
-        hideCompleted: hideCompletedCheckbox ? hideCompletedCheckbox.checked : false,
+        status: statusElement ? statusElement.value : 'open',
+        dueBucket: dueBucketElement ? dueBucketElement.value : '',
+        isRecurring: recurringElement?.value === 'recurring' ? 'true' : recurringElement?.value === 'not_recurring' ? 'false' : '',
+        hasFollowup: followupElement?.value === 'has_followup' ? 'true' : followupElement?.value === 'no_followup' ? 'false' : '',
+        difficulty: difficultyElement ? difficultyElement.value : '',
+        estimatedHoursMin: hoursMinElement ? hoursMinElement.value : '',
+        estimatedHoursMax: hoursMaxElement ? hoursMaxElement.value : '',
+        pointsMin: pointsMinElement ? pointsMinElement.value : '',
+        pointsMax: pointsMaxElement ? pointsMaxElement.value : '',
         noDueDate: noDueDateElement ? noDueDateElement.checked : false,
         relativeDateStart: relativeDates.startValue && relativeDates.startUnit ? `${relativeDates.startValue}:${relativeDates.startUnit}` : '',
         relativeDateEnd: relativeDates.endValue && relativeDates.endUnit ? `${relativeDates.endValue}:${relativeDates.endUnit}` : ''
@@ -880,12 +955,26 @@ function buildRemindersUrl(filters, skip = 0, limit = REMINDERS_PAGE_SIZE) {
     
     if (filters.tagIds.length) params.push('tag_ids=' + filters.tagIds.join(','));
     if (filters.personIds.length) params.push('person_ids=' + filters.personIds.join(','));
+    if (filters.tagIds.length && filters.tagMatch !== 'any') params.push('tag_match=' + filters.tagMatch);
+    if (filters.personIds.length && filters.personMatch !== 'any') params.push('person_match=' + filters.personMatch);
+    if (filters.excludeTagIds.length) params.push('exclude_tag_ids=' + filters.excludeTagIds.join(','));
+    if (filters.excludePersonIds.length) params.push('exclude_person_ids=' + filters.excludePersonIds.join(','));
+    if (filters.excludeTagIds.length && filters.excludeTagMatch !== 'any') params.push('exclude_tag_match=' + filters.excludeTagMatch);
+    if (filters.excludePersonIds.length && filters.excludePersonMatch !== 'any') params.push('exclude_person_match=' + filters.excludePersonMatch);
     if (filters.priority) params.push('priority=' + encodeURIComponent(filters.priority));
     if (filters.orderByValue) params.push('order_by=' + encodeURIComponent(filters.orderByValue));
     if (filters.noTags) params.push('no_tags=1');
     if (filters.noPeople) params.push('no_people=1');
     if (filters.noDueDate) params.push('no_due_date=1');
-    if (filters.hideCompleted) params.push('hide_completed=1');
+    if (filters.status && filters.status !== 'all') params.push('completed=' + (filters.status === 'completed' ? 'true' : 'false'));
+    if (filters.dueBucket) params.push('due_bucket=' + encodeURIComponent(filters.dueBucket));
+    if (filters.isRecurring) params.push('is_recurring=' + filters.isRecurring);
+    if (filters.hasFollowup) params.push('has_followup=' + filters.hasFollowup);
+    if (filters.difficulty) params.push('difficulty=' + encodeURIComponent(filters.difficulty));
+    if (filters.estimatedHoursMin !== '') params.push('estimated_hours_min=' + encodeURIComponent(filters.estimatedHoursMin));
+    if (filters.estimatedHoursMax !== '') params.push('estimated_hours_max=' + encodeURIComponent(filters.estimatedHoursMax));
+    if (filters.pointsMin !== '') params.push('points_min=' + encodeURIComponent(filters.pointsMin));
+    if (filters.pointsMax !== '') params.push('points_max=' + encodeURIComponent(filters.pointsMax));
     if (filters.search) params.push('search=' + encodeURIComponent(filters.search));
     if (filters.color) params.push('color=' + encodeURIComponent(filters.color));
     const dueRange = getActiveDueDateRangeBounds(filters);
@@ -1416,26 +1505,67 @@ function apiUrl(path) {
     return url;
 }
 
+function buildFilterSelectionPanel(container, entityKind, noneId, items, pluralLabel) {
+    const noneLabel = entityKind === 'tag' ? 'No tags' : 'No people';
+    const selectId = (kind) => `${container.id}-${kind}-match`;
+    const optionsMarkup = (kind) => items.map(item =>
+        `<label class="checkbox-label"><input type="checkbox" class="filter-${kind}-option" value="${item.id}"> ${escapeHtml(item.name)}</label>`
+    ).join('');
+    container.innerHTML = `
+        <div class="filter-selection-block">
+            <strong>Include</strong>
+            <label class="filter-match-label">Match
+                <select id="${selectId('include')}" data-filter-match="${entityKind}_include">
+                    <option value="any">At least one</option><option value="all">All selected</option>
+                </select>
+            </label>
+            <div class="filter-bulk-actions"><button type="button" data-filter-select="include">Select all ${pluralLabel}</button><button type="button" data-filter-clear="include">Clear</button></div>
+            <div class="filter-option-list">${optionsMarkup('include')}</div>
+            <label class="filter-none-option"><input type="checkbox" id="${noneId}"> <b>${noneLabel}</b></label>
+        </div>
+        <div class="filter-selection-block">
+            <strong>Exclude</strong>
+            <label class="filter-match-label">Match
+                <select id="${selectId('exclude')}" data-filter-match="${entityKind}_exclude">
+                    <option value="any">At least one</option><option value="all">All selected</option>
+                </select>
+            </label>
+            <div class="filter-bulk-actions"><button type="button" data-filter-select="exclude">Select all ${pluralLabel}</button><button type="button" data-filter-clear="exclude">Clear</button></div>
+            <div class="filter-option-list">${optionsMarkup('exclude')}</div>
+        </div>`;
+    container.querySelectorAll('[data-filter-select], [data-filter-clear]').forEach(button => {
+        button.addEventListener('click', () => {
+            const group = button.closest('.filter-selection-block');
+            const selector = `.filter-${button.dataset.filterSelect || button.dataset.filterClear}-option`;
+            group.querySelectorAll(selector).forEach(checkbox => {
+                checkbox.checked = Boolean(button.dataset.filterSelect);
+            });
+            if (button.dataset.filterSelect || button.dataset.filterClear === 'include') {
+                const none = container.querySelector(`#${CSS.escape(noneId)}`);
+                if (none) none.checked = false;
+            }
+            debouncedFilterChange();
+        });
+    });
+    container.querySelectorAll('[data-filter-match]').forEach(select => {
+        select.addEventListener('change', debouncedFilterChange);
+    });
+}
+
 // --- Replace sidebar tag and people <select> logic with checkboxes ---
 async function loadTags(selectId = 'filter-tags') {
     const isCheckboxGroup = selectId === 'reminder-tags-checkboxes' || selectId === 'filter-tags-checkboxes' || selectId === 'filter-tags-checkboxes-mobile';
-    const container = isCheckboxGroup ? document.getElementById(selectId) : document.getElementById(selectId);
+    const container = document.getElementById(selectId);
     if (!container) return;
-    // Always clear modal checkboxes to prevent duplicates
-    if (selectId === 'reminder-tags-checkboxes') {
-        container.innerHTML = '';
-    } else if (selectId === 'filter-tags-checkboxes') {
-        container.innerHTML = '<label><input type="checkbox" id="filter-no-tags"> <b>** NONE **</b></label>';
-    } else if (selectId === 'filter-tags-checkboxes-mobile') {
-        container.innerHTML = '<label><input type="checkbox" id="filter-no-tags-mobile"> <b>** NONE **</b></label>';
-    } else {
-        container.innerHTML = '';
-    }
+    container.innerHTML = '';
     try {
         const res = await fetch(apiUrl('tags'));
         if (!res.ok) throw new Error('Failed to fetch tags');
         const tags = await res.json();
-        if (isCheckboxGroup) {
+        if (selectId === 'filter-tags-checkboxes' || selectId === 'filter-tags-checkboxes-mobile') {
+            const suffix = selectId.endsWith('-mobile') ? '-mobile' : '';
+            buildFilterSelectionPanel(container, 'tag', `filter-no-tags${suffix}`, tags, 'tags');
+        } else if (isCheckboxGroup) {
             tags.forEach(tag => {
                 const id = `${selectId}-checkbox-${tag.id}`;
                 const label = document.createElement('label');
@@ -1458,23 +1588,17 @@ async function loadTags(selectId = 'filter-tags') {
 
 async function loadPeople(selectId = 'filter-people') {
     const isCheckboxGroup = selectId === 'reminder-people-checkboxes' || selectId === 'filter-people-checkboxes' || selectId === 'filter-people-checkboxes-mobile';
-    const container = isCheckboxGroup ? document.getElementById(selectId) : document.getElementById(selectId);
+    const container = document.getElementById(selectId);
     if (!container) return;
-    // Always clear modal checkboxes to prevent duplicates
-    if (selectId === 'reminder-people-checkboxes') {
-        container.innerHTML = '';
-    } else if (selectId === 'filter-people-checkboxes') {
-        container.innerHTML = '<label><input type="checkbox" id="filter-no-people"> <b>** NONE **</b></label>';
-    } else if (selectId === 'filter-people-checkboxes-mobile') {
-        container.innerHTML = '<label><input type="checkbox" id="filter-no-people-mobile"> <b>** NONE **</b></label>';
-    } else {
-        container.innerHTML = '';
-    }
+    container.innerHTML = '';
     try {
         const res = await fetch(apiUrl('people'));
         if (!res.ok) throw new Error('Failed to fetch people');
         const people = await res.json();
-        if (isCheckboxGroup) {
+        if (selectId === 'filter-people-checkboxes' || selectId === 'filter-people-checkboxes-mobile') {
+            const suffix = selectId.endsWith('-mobile') ? '-mobile' : '';
+            buildFilterSelectionPanel(container, 'person', `filter-no-people${suffix}`, people, 'people');
+        } else if (isCheckboxGroup) {
             people.forEach(person => {
                 const id = `${selectId}-checkbox-${person.id}`;
                 const label = document.createElement('label');
@@ -1557,6 +1681,7 @@ function clearFilters() {
     if (filterPeopleCheckboxes) {
         Array.from(filterPeopleCheckboxes.querySelectorAll('input[type="checkbox"]')).forEach(cb => cb.checked = false);
     }
+    document.querySelectorAll('[data-filter-match]').forEach(select => { select.value = 'any'; });
     if (filterPriority) filterPriority.value = '';
     if (filterColor) {
         filterColor.value = '#000000';
@@ -1646,6 +1771,11 @@ function clearFilters() {
     // Clear selected states from quick buttons
     document.querySelectorAll('.quick-date-btn, .quick-time-btn').forEach(btn => {
         btn.classList.remove('selected');
+    });
+    document.querySelectorAll('.enhanced-filter-control').forEach(control => {
+        if (control.type === 'checkbox') control.checked = false;
+        else if (control.id === 'filter-status' || control.id === 'filter-status-mobile') control.value = 'open';
+        else control.value = '';
     });
     
     randomOrderIds = null;
@@ -2381,15 +2511,6 @@ function stringToColor(str) {
     return color;
 }
 
-// Add created/completed date to order-by dropdown
-window.addEventListener('DOMContentLoaded', () => {
-    const orderBy = document.getElementById('order-by');
-    if (orderBy && !orderBy.querySelector('option[value="created_at"]')) {
-        orderBy.insertAdjacentHTML('beforeend', '<option value="created_at">Created date (newest)</option>');
-        orderBy.insertAdjacentHTML('beforeend', '<option value="completed_at">Completed date (newest)</option>');
-    }
-});
-
 // --- HEADER DATETIME ---
 let serverTime = null;
 let serverTimeFetchedAt = null;
@@ -2602,6 +2723,12 @@ function shareFilteredView() {
     // Add non-empty parameters
     if (filters.tagIds.length > 0) params.append('tag_ids', filters.tagIds.join(','));
     if (filters.personIds.length > 0) params.append('person_ids', filters.personIds.join(','));
+    if (filters.tagIds.length > 0 && filters.tagMatch !== 'any') params.append('tag_match', filters.tagMatch);
+    if (filters.personIds.length > 0 && filters.personMatch !== 'any') params.append('person_match', filters.personMatch);
+    if (filters.excludeTagIds.length > 0) params.append('exclude_tag_ids', filters.excludeTagIds.join(','));
+    if (filters.excludePersonIds.length > 0) params.append('exclude_person_ids', filters.excludePersonIds.join(','));
+    if (filters.excludeTagIds.length > 0 && filters.excludeTagMatch !== 'any') params.append('exclude_tag_match', filters.excludeTagMatch);
+    if (filters.excludePersonIds.length > 0 && filters.excludePersonMatch !== 'any') params.append('exclude_person_match', filters.excludePersonMatch);
     if (filters.priority) params.append('priority', filters.priority);
     if (filters.color) params.append('color', filters.color);
     if (filters.dateStart) params.append('date_start', filters.dateStart);
@@ -2610,7 +2737,15 @@ function shareFilteredView() {
     if (filters.relativeDateEnd) params.append('relative_date_end', filters.relativeDateEnd);
     if (filters.search) params.append('search', filters.search);
     if (filters.orderByValue) params.append('order_by', filters.orderByValue);
-    if (filters.hideCompleted) params.append('hide_completed', '1');
+    if (filters.status && filters.status !== 'all') params.append('completed', filters.status === 'completed' ? 'true' : 'false');
+    if (filters.dueBucket) params.append('due_bucket', filters.dueBucket);
+    if (filters.isRecurring) params.append('is_recurring', filters.isRecurring);
+    if (filters.hasFollowup) params.append('has_followup', filters.hasFollowup);
+    if (filters.difficulty) params.append('difficulty', filters.difficulty);
+    if (filters.estimatedHoursMin !== '') params.append('estimated_hours_min', filters.estimatedHoursMin);
+    if (filters.estimatedHoursMax !== '') params.append('estimated_hours_max', filters.estimatedHoursMax);
+    if (filters.pointsMin !== '') params.append('points_min', filters.pointsMin);
+    if (filters.pointsMax !== '') params.append('points_max', filters.pointsMax);
     if (filters.noTags) params.append('no_tags', '1');
     if (filters.noPeople) params.append('no_people', '1');
     if (filters.noDueDate) params.append('no_due_date', '1');
@@ -2652,6 +2787,15 @@ async function loadFilteredReminders() {
     if (params.person_ids) apiParams.push('person_ids=' + params.person_ids);
     if (params.priority) apiParams.push('priority=' + encodeURIComponent(params.priority));
     if (params.order_by) apiParams.push('order_by=' + encodeURIComponent(params.order_by));
+    if (params.completed === 'true' || params.completed === 'false') apiParams.push('completed=' + params.completed);
+    if (params.due_bucket) apiParams.push('due_bucket=' + encodeURIComponent(params.due_bucket));
+    if (params.is_recurring === 'true' || params.is_recurring === 'false') apiParams.push('is_recurring=' + params.is_recurring);
+    if (params.has_followup === 'true' || params.has_followup === 'false') apiParams.push('has_followup=' + params.has_followup);
+    if (params.difficulty) apiParams.push('difficulty=' + encodeURIComponent(params.difficulty));
+    if (params.estimated_hours_min !== undefined && params.estimated_hours_min !== '') apiParams.push('estimated_hours_min=' + encodeURIComponent(params.estimated_hours_min));
+    if (params.estimated_hours_max !== undefined && params.estimated_hours_max !== '') apiParams.push('estimated_hours_max=' + encodeURIComponent(params.estimated_hours_max));
+    if (params.points_min !== undefined && params.points_min !== '') apiParams.push('points_min=' + encodeURIComponent(params.points_min));
+    if (params.points_max !== undefined && params.points_max !== '') apiParams.push('points_max=' + encodeURIComponent(params.points_max));
     if (params.no_tags === '1') apiParams.push('no_tags=1');
     if (params.no_people === '1') apiParams.push('no_people=1');
     if (params.no_due_date === '1') apiParams.push('no_due_date=1');

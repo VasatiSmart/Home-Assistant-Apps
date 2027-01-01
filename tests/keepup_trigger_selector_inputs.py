@@ -13,7 +13,7 @@ BLUEPRINT_DIR = ROOT / "../Keepup-Reminder-Home-Assistant-Blueprints/blueprints/
 CASES = (
     (
         "keepup_assist_reminder_list.yaml",
-        {"keepup_reminder_reminder_followup", "assist_command", "keepup_reminder_reminder_completed", "keepup_reminder_reminders"},
+        {"keepup_reminder_reminder_followup", "keepup_reminder_reminder_completed", "keepup_reminder_reminders"},
     ),
     (
         "keepup_mobile_filtered_notifications.yaml",
@@ -49,10 +49,10 @@ def test_reminder_list_blueprint_uses_additional_trigger_selector(filename, expe
     inputs = doc["blueprint"]["input"]
 
     assert "trigger_template" not in inputs
-    assert inputs["custom_triggers"]["name"] == "Additional Triggers"
+    assert inputs["custom_triggers"]["name"] == "Triggers"
     assert inputs["custom_triggers"]["default"] == []
     assert inputs["custom_triggers"]["selector"] == {"trigger": {}}
-    assert doc["blueprint"]["homeassistant"]["min_version"] == "2024.10.0"
+    assert doc["blueprint"]["homeassistant"]["min_version"] == "2026.8.0"
     assert doc["trigger"][-1] == {"triggers": "custom_triggers"}
     assert {item["event_type"] for item in doc["trigger"] if isinstance(item, dict) and item.get("platform") == "event"} == expected_events
 
@@ -63,6 +63,7 @@ def test_reminder_list_blueprint_uses_additional_trigger_selector(filename, expe
         and "conditions" in branch
         and "sequence" in branch
         and contains_service(branch["sequence"], "keepup_reminder.get_reminders")
+        and "scoped_event_action_id" in str(branch["sequence"])
     )
     condition = trigger_action["conditions"][0]["value_template"]
     render = jinja2.Environment().from_string(condition)

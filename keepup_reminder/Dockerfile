@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-LABEL io.hass.version="0.1.1" \
+LABEL io.hass.version="0.2.0" \
       io.hass.type="addon" \
       io.hass.arch="amd64|aarch64|armv7|armhf|i386" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \

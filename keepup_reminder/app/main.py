@@ -838,17 +838,30 @@ def serve_filtered(request: Request):
 def list_reminders(
     skip: int = 0,                    # Number of reminders to skip (for pagination)
     limit: int = 100,                 # Maximum number of reminders to return
-    tag_ids: str = None,              # Comma-separated tag IDs or names to filter by
-    person_ids: str = None,           # Comma-separated person IDs or names to filter by
+    tag_ids: str = None,              # Comma-separated tag IDs or names to include
+    person_ids: str = None,           # Comma-separated person IDs or names to include
+    tag_match: str = "any",           # Include match mode: any or all
+    person_match: str = "any",        # Include match mode: any or all
+    exclude_tag_ids: str = None,      # Comma-separated tag IDs or names to exclude
+    exclude_person_ids: str = None,   # Comma-separated person IDs or names to exclude
+    exclude_tag_match: str = "any",  # Exclude match mode: any or all
+    exclude_person_match: str = "any", # Exclude match mode: any or all
     priority: str = None,             # Priority filter (case-insensitive, synonyms allowed)
     order_by: str = None,             # How to sort the results
     no_tags: bool = False,            # Show only reminders with no tags
     no_people: bool = False,          # Show only reminders with no people assigned
     no_due_date: bool = False,        # Undated-only, or include undated when a date range is also active
     hide_completed: bool = False,     # When true, exclude completed reminders (dashboard default)
+    completed: Optional[bool] = None, # Explicit completion status; omitted means both statuses
+    due_bucket: str = None,           # overdue, today, or next_7_days
     is_recurring: bool = None,        # Filter by whether reminder is recurring
     has_followup: bool = None,        # Filter by whether reminder has followup settings
     color: str = None,                # Filter by reminder color
+    difficulty: str = None,           # easy, medium, or hard
+    estimated_hours_min: int = None,  # Inclusive estimated-effort lower bound
+    estimated_hours_max: int = None,  # Inclusive estimated-effort upper bound
+    points_min: int = None,           # Inclusive points lower bound
+    points_max: int = None,           # Inclusive points upper bound
     search: str = None,               # Free-text search in title and description
     date_start: str = None,           # Filter by due_date >= date_start (ISO format)
     date_end: str = None,             # Filter by due_date <= date_end (ISO format)
@@ -861,11 +874,16 @@ def list_reminders(
     It's the main endpoint for displaying reminders in the web interface.
     
     Filtering Options:
-    - tag_ids/person_ids: Can be IDs or names (comma-separated)
+    - tag_ids/person_ids: Comma-separated include selections; *_match is "any" or "all"
+    - exclude_tag_ids/exclude_person_ids: Exclude selections; exclude_*_match is "any" or "all"
+    - A match mode with an empty selection has no effect
     - priority: Supports synonyms (high/urgent/important, normal/medium, low/minor)
     - date range: Use ISO format dates (e.g., "2024-01-01T00:00:00Z")
     - no_due_date: Alone returns undated reminders; with a date range, also includes undated reminders
     - search: Searches in title and description fields
+    - completed: Explicitly select completed or open reminders; omitted means either
+    - due_bucket: overdue, today, or next_7_days
+    - difficulty and numeric effort/points bounds can be combined with other filters
     
     Sorting Options:
     - due_soonest: Earliest due date first
@@ -875,8 +893,12 @@ def list_reminders(
     - tag: Alphabetical by tag name
     - person: Alphabetical by person name
     - random: Random order
-    - created_at: Newest created first
+    - created_at_asc: Oldest reminder first
+    - created_at or created_at_desc: Newest reminder first
     - completed_at: Newest completed first
+    - title_asc/title_desc: Title alphabetical order
+    - effort_asc/effort_desc: Estimated hours, shortest or longest first
+    - points_asc/points_desc: Points, low or high first
     
     Returns:
         list[schemas.Reminder]: List of reminders matching the criteria
@@ -928,6 +950,19 @@ def list_reminders(
     # Convert tag and person filters from names to IDs
     tag_ids_list = resolve_ids_or_names(tag_ids, models.Tag)
     person_ids_list = resolve_ids_or_names(person_ids, models.Person)
+    exclude_tag_ids_list = resolve_ids_or_names(exclude_tag_ids, models.Tag)
+    exclude_person_ids_list = resolve_ids_or_names(exclude_person_ids, models.Person)
+
+    def validate_match_mode(value, label):
+        normalized = (value or "any").strip().lower()
+        if normalized not in {"any", "all"}:
+            raise HTTPException(status_code=422, detail=f"{label} must be 'any' or 'all'")
+        return normalized
+
+    tag_match = validate_match_mode(tag_match, "tag_match")
+    person_match = validate_match_mode(person_match, "person_match")
+    exclude_tag_match = validate_match_mode(exclude_tag_match, "exclude_tag_match")
+    exclude_person_match = validate_match_mode(exclude_person_match, "exclude_person_match")
 
     # =============================================================================
     # PRIORITY NORMALIZATION
@@ -942,6 +977,18 @@ def list_reminders(
     if priority:
         # Convert the input priority to a standard value
         norm_priority = priority_map.get(priority.lower(), priority.lower())
+
+    norm_difficulty = None
+    if difficulty:
+        norm_difficulty = difficulty.strip().lower()
+        if norm_difficulty not in {"easy", "medium", "hard"}:
+            raise HTTPException(status_code=422, detail="difficulty must be 'easy', 'medium', or 'hard'")
+    if due_bucket and due_bucket not in {"overdue", "today", "next_7_days"}:
+        raise HTTPException(status_code=422, detail="due_bucket must be 'overdue', 'today', or 'next_7_days'")
+    if estimated_hours_min is not None and estimated_hours_max is not None and estimated_hours_min > estimated_hours_max:
+        raise HTTPException(status_code=422, detail="estimated_hours_min must not exceed estimated_hours_max")
+    if points_min is not None and points_max is not None and points_min > points_max:
+        raise HTTPException(status_code=422, detail="points_min must not exceed points_max")
 
     # =============================================================================
     # DATE RANGE PARSING
@@ -969,17 +1016,30 @@ def list_reminders(
         db,                                    # Database connection
         skip=skip,                             # Number of reminders to skip
         limit=limit,                           # Maximum number to return
-        tag_ids=tag_ids_list,                  # Filter by tag IDs
-        person_ids=person_ids_list,            # Filter by person IDs
+        tag_ids=tag_ids_list,                  # Include tags
+        person_ids=person_ids_list,            # Include people
+        tag_match=tag_match,
+        person_match=person_match,
+        exclude_tag_ids=exclude_tag_ids_list,
+        exclude_person_ids=exclude_person_ids_list,
+        exclude_tag_match=exclude_tag_match,
+        exclude_person_match=exclude_person_match,
         priority=norm_priority if norm_priority is not None else "",  # Filter by priority
         order_by=order_by if order_by is not None else "",           # How to sort results
         no_tags=no_tags,                       # Show only reminders with no tags
         no_people=no_people,                   # Show only reminders with no people
         no_due_date=no_due_date,               # Show only reminders with no due date
         hide_completed=hide_completed,        # Exclude completed when true
+        completed=completed,
+        due_bucket=due_bucket,
         is_recurring=is_recurring,             # Filter by recurrence status
         has_followup=has_followup,             # Filter by followup status
-        color=color,                           # Filter by color
+        color=color,                           # Filter by reminder color
+        difficulty=norm_difficulty,
+        estimated_hours_min=estimated_hours_min,
+        estimated_hours_max=estimated_hours_max,
+        points_min=points_min,
+        points_max=points_max,
         search=search,                         # Text search in title/description
         date_start=date_start_dt,              # Filter by start date
         date_end=date_end_dt                   # Filter by end date
@@ -1376,6 +1436,7 @@ class CalendarEventImport(BaseModel):
     external_id: str
     title: str
     due_date: datetime
+    legacy_external_source: Optional[str] = None
     description: Optional[str] = None
     priority: str = "normal"
     tag_ids: list[int] = []
@@ -1464,6 +1525,48 @@ def import_calendar_event(payload: CalendarEventImport, db: Session = Depends(ge
         models.Reminder.external_source == source,
         models.Reminder.external_id == external_id,
     ).first()
+    if existing is None and payload.legacy_external_source:
+        legacy_source = payload.legacy_external_source.strip()
+        if legacy_source and legacy_source != source:
+            legacy_external_id = external_id
+            legacy = db.query(models.Reminder).filter(
+                models.Reminder.external_source == legacy_source,
+                models.Reminder.external_id == legacy_external_id,
+            ).first()
+            if legacy is None and "::occ::" in external_id:
+                legacy_series_id, _, occurrence_id = external_id.rpartition("::occ::")
+                if legacy_series_id and occurrence_id:
+                    candidate = db.query(models.Reminder).filter(
+                        models.Reminder.external_source == legacy_source,
+                        models.Reminder.external_id == legacy_series_id,
+                    ).first()
+                    if (
+                        candidate is not None
+                        and _occurrence_timestamp(candidate.due_date)
+                        == _occurrence_timestamp(payload.due_date)
+                    ):
+                        legacy = candidate
+                        legacy_external_id = legacy_series_id
+            if legacy is not None:
+                # Claim the old unscoped record for the first instance using an
+                # atomic conditional update. Later instances create their own row.
+                claimed = db.query(models.Reminder).filter(
+                    models.Reminder.id == legacy.id,
+                    models.Reminder.external_source == legacy_source,
+                    models.Reminder.external_id == legacy_external_id,
+                ).update(
+                    {
+                        models.Reminder.external_source: source,
+                        models.Reminder.external_id: external_id,
+                    },
+                    synchronize_session=False,
+                )
+                if claimed:
+                    db.expire(legacy)
+                existing = db.query(models.Reminder).filter(
+                    models.Reminder.external_source == source,
+                    models.Reminder.external_id == external_id,
+                ).first()
     if existing is None and "::occ::" in external_id:
         # Upgrade the legacy series-level identity in place for its first
         # occurrence instead of creating a duplicate during blueprint rollout.

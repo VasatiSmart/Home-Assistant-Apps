@@ -143,6 +143,10 @@ You can also switch to the LLM parser in the add-on settings if you want the mod
 - **Due**: View only due reminders
 - **Completed**: View completed reminders
 - **Filtered**: Use advanced filtering by people, tags, priority, and date range
+- **Status**: Show open, completed, or all reminders; sort by title, creation date, completion date, estimated effort, or points
+- **Quick due filters**: Limit results to overdue, due today, or the next seven days
+- **More filters**: Combine recurrence and follow-up status, difficulty, estimated-hours ranges, and point ranges
+- **Tag and person filters**: Include or exclude selected entries and choose whether any or all selected entries must match
 
 #### Reminder Actions
 - **Complete**: Mark as done

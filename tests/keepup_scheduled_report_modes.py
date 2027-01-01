@@ -30,7 +30,7 @@ def test_report_blueprint_exposes_clear_schedule_and_trigger_modes():
     assert inputs["times"]["visible"] == [{"field": "run_mode", "value": "scheduled"}]
     assert inputs["custom_triggers"]["visible"] == [{"field": "run_mode", "value": "trigger"}]
     assert inputs["custom_triggers"]["selector"] == {"trigger": {}}
-    assert doc["blueprint"]["homeassistant"]["min_version"] == "2024.10.0"
+    assert doc["blueprint"]["homeassistant"]["min_version"] == "2026.8.0"
     assert {"triggers": "custom_triggers"} in doc["trigger"]
 
 

@@ -106,6 +106,93 @@ class CalendarOccurrenceIdentityTest(unittest.TestCase):
             1,
         )
 
+    def test_legacy_calendar_row_is_adopted_by_first_scoped_instance(self):
+        legacy = models.Reminder(
+            title="Existing imported event",
+            due_date=datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc),
+            external_source="calendar.household",
+            external_id="series-42::occ::2027-01-02T09:00:00Z",
+        )
+        self.session.add(legacy)
+        self.session.commit()
+        legacy_id = legacy.id
+
+        adopted = main.import_calendar_event(
+            main.CalendarEventImport(
+                external_source="calendar.household::automation_one",
+                legacy_external_source="calendar.household",
+                external_id="series-42::occ::2027-01-02T09:00:00Z",
+                title="Instance One Event",
+                due_date=datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc),
+            ),
+            db=self.session,
+        )
+
+        self.assertEqual(adopted.id, legacy_id)
+        self.assertEqual(adopted.external_source, "calendar.household::automation_one")
+        second_instance = main.import_calendar_event(
+            main.CalendarEventImport(
+                external_source="calendar.household::automation_two",
+                legacy_external_source="calendar.household",
+                external_id="series-42::occ::2027-01-02T09:00:00Z",
+                title="Instance Two Event",
+                due_date=datetime(2027, 1, 2, 10, 0, tzinfo=timezone.utc),
+            ),
+            db=self.session,
+        )
+        self.assertNotEqual(second_instance.id, legacy_id)
+        self.assertEqual(self.session.query(models.Reminder).count(), 2)
+
+    def test_scoped_import_adopts_matching_legacy_recurring_series_row(self):
+        legacy = models.Reminder(
+            title="Existing recurring import",
+            due_date=datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc),
+            external_source="calendar.household",
+            external_id="series-42",
+        )
+        self.session.add(legacy)
+        self.session.commit()
+        legacy_id = legacy.id
+
+        imported = main.import_calendar_event(
+            main.CalendarEventImport(
+                external_source="calendar.household::automation_one",
+                legacy_external_source="calendar.household",
+                external_id="series-42::occ::2027-01-02T09:00:00Z",
+                title="First occurrence",
+                due_date=datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc),
+            ),
+            db=self.session,
+        )
+
+        self.assertEqual(imported.id, legacy_id)
+        self.assertEqual(imported.external_source, "calendar.household::automation_one")
+        self.assertEqual(imported.external_id, "series-42::occ::2027-01-02T09:00:00Z")
+
+    def test_second_scoped_instance_gets_its_own_calendar_reminder(self):
+        first = main.CalendarEventImport(
+            external_source="calendar.household::automation_one",
+            external_id="series-42::occ::2027-01-02T09:00:00Z",
+            title="Instance One Event",
+            due_date=datetime(2027, 1, 2, 9, 0, tzinfo=timezone.utc),
+            priority="low",
+        )
+        second = main.CalendarEventImport(
+            external_source="calendar.household::automation_two",
+            external_id="series-42::occ::2027-01-02T09:00:00Z",
+            title="Instance Two Event",
+            due_date=datetime(2027, 1, 2, 10, 0, tzinfo=timezone.utc),
+            priority="high",
+        )
+
+        first_saved = main.import_calendar_event(first, db=self.session)
+        second_saved = main.import_calendar_event(second, db=self.session)
+
+        self.assertNotEqual(first_saved.id, second_saved.id)
+        self.assertEqual(first_saved.priority, models.PriorityEnum.low)
+        self.assertEqual(second_saved.priority, models.PriorityEnum.high)
+        self.assertEqual(self.session.query(models.Reminder).count(), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

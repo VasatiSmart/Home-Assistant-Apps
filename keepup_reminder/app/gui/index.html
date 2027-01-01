@@ -40,6 +40,15 @@
                             <option value="due_latest">Due date (latest)</option>
                             <option value="priority_high">Priority (high to low)</option>
                             <option value="priority_low">Priority (low to high)</option>
+                            <option value="created_at_asc">Created (oldest first)</option>
+                            <option value="created_at_desc">Created (newest first)</option>
+                            <option value="completed_at">Completed (newest first)</option>
+                            <option value="title_asc">Title (A-Z)</option>
+                            <option value="title_desc">Title (Z-A)</option>
+                            <option value="effort_asc">Estimated effort (shortest first)</option>
+                            <option value="effort_desc">Estimated effort (longest first)</option>
+                            <option value="points_desc">Points (high to low)</option>
+                            <option value="points_asc">Points (low to high)</option>
                             <option value="tag">Tag (A-Z)</option>
                             <option value="person">Person (A-Z)</option>
                             <option value="random">Random</option>
@@ -47,7 +56,10 @@
                     </div>
                 </div>
                 <div class="sidebar-section">
-                    <label><input type="checkbox" id="hide-completed-checkbox" checked> Hide completed</label>
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status" class="enhanced-filter-control">
+                        <option value="open" selected>Open</option><option value="completed">Completed</option><option value="all">All</option>
+                    </select>
                 </div>
                 <div class="sidebar-section">
                     <label for="filter-priority">Priority</label>
@@ -144,6 +156,8 @@
                         </select>
                     </div>
                     <label style="margin-top:0.5em;"><input type="checkbox" id="filter-no-due-date"> No due date</label>
+                    <label for="filter-due-bucket" style="margin-top:0.5em;">Quick due filter</label>
+                    <select id="filter-due-bucket" class="enhanced-filter-control"><option value="">Any due date</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="next_7_days">Next 7 days</option></select>
                 </div>
                 <div class="filter-group">
                     <label>Tags</label>
@@ -163,6 +177,21 @@
                         </div>
                     </div>
                 </div>
+                <details id="advanced-filters" class="advanced-filters">
+                    <summary>More filters</summary>
+                    <div class="advanced-filter-content">
+                        <label for="filter-recurring">Recurrence</label>
+                        <select id="filter-recurring" class="enhanced-filter-control"><option value="">Any recurrence</option><option value="recurring">Recurring</option><option value="not_recurring">Not recurring</option></select>
+                        <label for="filter-followup">Follow-up</label>
+                        <select id="filter-followup" class="enhanced-filter-control"><option value="">Any follow-up</option><option value="has_followup">Has follow-up</option><option value="no_followup">No follow-up</option></select>
+                        <label for="filter-difficulty">Difficulty</label>
+                        <select id="filter-difficulty" class="enhanced-filter-control"><option value="">Any difficulty</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+                        <label>Estimated hours</label>
+                        <div class="filter-range-inputs"><input type="number" min="0" step="1" id="filter-hours-min" class="enhanced-filter-control" placeholder="Min"><input type="number" min="0" step="1" id="filter-hours-max" class="enhanced-filter-control" placeholder="Max"></div>
+                        <label>Points</label>
+                        <div class="filter-range-inputs"><input type="number" min="0" step="1" id="filter-points-min" class="enhanced-filter-control" placeholder="Min"><input type="number" min="0" step="1" id="filter-points-max" class="enhanced-filter-control" placeholder="Max"></div>
+                    </div>
+                </details>
                 <hr style="margin:1.5em 0;">
                 <button id="clear-filters" class="accent" title="Clear filters">Clear</button>
                 <button id="share-filters-btn" class="accent" title="Share filtered view" style="margin-top: 1em;">🔗 Create Dashboard Link</button>
@@ -185,6 +214,15 @@
                                     <option value="due_latest">Due date (latest)</option>
                                     <option value="priority_high">Priority (high to low)</option>
                                     <option value="priority_low">Priority (low to high)</option>
+                                    <option value="created_at_asc">Created (oldest first)</option>
+                                    <option value="created_at_desc">Created (newest first)</option>
+                                    <option value="completed_at">Completed (newest first)</option>
+                                    <option value="title_asc">Title (A-Z)</option>
+                                    <option value="title_desc">Title (Z-A)</option>
+                                    <option value="effort_asc">Estimated effort (shortest first)</option>
+                                    <option value="effort_desc">Estimated effort (longest first)</option>
+                                    <option value="points_desc">Points (high to low)</option>
+                                    <option value="points_asc">Points (low to high)</option>
                                     <option value="tag">Tag (A-Z)</option>
                                     <option value="person">Person (A-Z)</option>
                                     <option value="random">Random</option>
@@ -192,7 +230,8 @@
                             </div>
                         </div>
                         <div class="sidebar-section">
-                            <label><input type="checkbox" id="hide-completed-checkbox-mobile" checked> Hide completed</label>
+                            <label for="filter-status-mobile">Status</label>
+                            <select id="filter-status-mobile" class="enhanced-filter-control"><option value="open" selected>Open</option><option value="completed">Completed</option><option value="all">All</option></select>
                         </div>
                         <div class="sidebar-section">
                             <label for="filter-priority-mobile">Priority</label>
@@ -289,6 +328,8 @@
                                 </select>
                             </div>
                             <label style="margin-top:0.5em;"><input type="checkbox" id="filter-no-due-date-mobile"> No due date</label>
+                            <label for="filter-due-bucket-mobile" style="margin-top:0.5em;">Quick due filter</label>
+                            <select id="filter-due-bucket-mobile" class="enhanced-filter-control"><option value="">Any due date</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="next_7_days">Next 7 days</option></select>
                         </div>
                         <div class="filter-group">
                             <label>Tags</label>
@@ -308,6 +349,21 @@
                                 </div>
                             </div>
                         </div>
+                        <details id="advanced-filters-mobile" class="advanced-filters">
+                            <summary>More filters</summary>
+                            <div class="advanced-filter-content">
+                                <label for="filter-recurring-mobile">Recurrence</label>
+                                <select id="filter-recurring-mobile" class="enhanced-filter-control"><option value="">Any recurrence</option><option value="recurring">Recurring</option><option value="not_recurring">Not recurring</option></select>
+                                <label for="filter-followup-mobile">Follow-up</label>
+                                <select id="filter-followup-mobile" class="enhanced-filter-control"><option value="">Any follow-up</option><option value="has_followup">Has follow-up</option><option value="no_followup">No follow-up</option></select>
+                                <label for="filter-difficulty-mobile">Difficulty</label>
+                                <select id="filter-difficulty-mobile" class="enhanced-filter-control"><option value="">Any difficulty</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+                                <label>Estimated hours</label>
+                                <div class="filter-range-inputs"><input type="number" min="0" step="1" id="filter-hours-min-mobile" class="enhanced-filter-control" placeholder="Min"><input type="number" min="0" step="1" id="filter-hours-max-mobile" class="enhanced-filter-control" placeholder="Max"></div>
+                                <label>Points</label>
+                                <div class="filter-range-inputs"><input type="number" min="0" step="1" id="filter-points-min-mobile" class="enhanced-filter-control" placeholder="Min"><input type="number" min="0" step="1" id="filter-points-max-mobile" class="enhanced-filter-control" placeholder="Max"></div>
+                            </div>
+                        </details>
                         <hr style="margin:1.5em 0;">
                         <button id="clear-filters-mobile" class="accent" title="Clear filters">Clear</button>
                         <button id="share-filters-btn-mobile" class="accent" title="Share filtered view" style="margin-top: 1em;">🔗 Create Dashboard Link</button>

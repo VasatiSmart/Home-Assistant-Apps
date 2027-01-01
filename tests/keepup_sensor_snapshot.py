@@ -159,6 +159,25 @@ class SensorSnapshotTest(unittest.TestCase):
         details = sensor.extra_state_attributes["overdue_reminders"]
         self.assertEqual(len(details), 50)
 
+    def test_filter_sensor_exposes_stable_entity_id_and_type_for_blueprint_selectors(self):
+        sensor_module = load_sensor_module()
+        sensor = sensor_module.KeepUpFilterSensor(
+            SimpleNamespace(data={"people": [{"id": 17, "name": "Alex"}]}),
+            "person",
+            {"id": 17, "name": "Alex"},
+        )
+
+        self.assertEqual(sensor._attr_name, "KeepUp Person Filter: Alex")
+        self.assertEqual(sensor._attr_unique_id, "keepup_filter_person_17")
+        self.assertEqual(sensor.device_info["model"], "KeepUp Person Filter")
+        self.assertEqual(
+            sensor.extra_state_attributes,
+            {"keepup_filter_type": "person", "keepup_id": 17, "keepup_name": "Alex"},
+        )
+        self.assertTrue(sensor.available)
+        sensor.coordinator.data = {"people": []}
+        self.assertFalse(sensor.available)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -279,8 +279,23 @@ function buildFilteredRemindersUrl(params, skip = 0, limit = FILTERED_REMINDERS_
     // Convert URL parameters to API parameters
     if (params.tag_ids) apiParams.push('tag_ids=' + params.tag_ids);
     if (params.person_ids) apiParams.push('person_ids=' + params.person_ids);
+    if (params.tag_match) apiParams.push('tag_match=' + encodeURIComponent(params.tag_match));
+    if (params.person_match) apiParams.push('person_match=' + encodeURIComponent(params.person_match));
+    if (params.exclude_tag_ids) apiParams.push('exclude_tag_ids=' + params.exclude_tag_ids);
+    if (params.exclude_person_ids) apiParams.push('exclude_person_ids=' + params.exclude_person_ids);
+    if (params.exclude_tag_match) apiParams.push('exclude_tag_match=' + encodeURIComponent(params.exclude_tag_match));
+    if (params.exclude_person_match) apiParams.push('exclude_person_match=' + encodeURIComponent(params.exclude_person_match));
     if (params.priority) apiParams.push('priority=' + encodeURIComponent(params.priority));
     if (params.order_by) apiParams.push('order_by=' + encodeURIComponent(params.order_by));
+    if (params.completed === 'true' || params.completed === 'false') apiParams.push('completed=' + params.completed);
+    if (params.due_bucket) apiParams.push('due_bucket=' + encodeURIComponent(params.due_bucket));
+    if (params.is_recurring === 'true' || params.is_recurring === 'false') apiParams.push('is_recurring=' + params.is_recurring);
+    if (params.has_followup === 'true' || params.has_followup === 'false') apiParams.push('has_followup=' + params.has_followup);
+    if (params.difficulty) apiParams.push('difficulty=' + encodeURIComponent(params.difficulty));
+    if (params.estimated_hours_min !== undefined && params.estimated_hours_min !== '') apiParams.push('estimated_hours_min=' + encodeURIComponent(params.estimated_hours_min));
+    if (params.estimated_hours_max !== undefined && params.estimated_hours_max !== '') apiParams.push('estimated_hours_max=' + encodeURIComponent(params.estimated_hours_max));
+    if (params.points_min !== undefined && params.points_min !== '') apiParams.push('points_min=' + encodeURIComponent(params.points_min));
+    if (params.points_max !== undefined && params.points_max !== '') apiParams.push('points_max=' + encodeURIComponent(params.points_max));
     if (params.no_tags === '1') apiParams.push('no_tags=1');
     if (params.no_people === '1') apiParams.push('no_people=1');
     if (params.no_due_date === '1') apiParams.push('no_due_date=1');
@@ -457,7 +472,12 @@ function attachFilteredViewCardListeners() {
                         card.classList.toggle('completed', Boolean(updatedReminder.completed));
                         const dateLabel = card.querySelector('.reminder-date');
                         if (dateLabel) dateLabel.textContent = formatDateTimeForDisplay(updatedReminder.due_date);
-                        if (updatedReminder.completed && filteredRemindersParams.hide_completed === '1') {
+                        const completionFilterMismatch = filteredRemindersParams.completed === 'false'
+                            ? updatedReminder.completed
+                            : filteredRemindersParams.completed === 'true'
+                                ? !updatedReminder.completed
+                                : updatedReminder.completed && filteredRemindersParams.hide_completed === '1';
+                        if (completionFilterMismatch) {
                             card.remove();
                             filteredRemindersList = filteredRemindersList.filter(reminder => String(reminder.id) !== String(id));
                         }
@@ -483,6 +503,10 @@ function attachFilteredViewCardListeners() {
                     card.classList.toggle('completed', Boolean(updatedReminder.completed));
                     const dateLabel = card.querySelector('.reminder-date');
                     if (dateLabel) dateLabel.textContent = formatDateTimeForDisplay(updatedReminder.due_date);
+                    if (filteredRemindersParams.completed === 'true') {
+                        card.remove();
+                        filteredRemindersList = filteredRemindersList.filter(reminder => String(reminder.id) !== String(id));
+                    }
                 }
             } catch (err) {
                 item.checked = true;
@@ -1295,6 +1319,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const params = parseFilteredViewParams();
     const titleElement = document.getElementById('filtered-view-title');
     const sectionHeader = document.querySelector('.section-header');
+
     
     if (params.name && titleElement) {
         titleElement.textContent = decodeURIComponent(params.name);

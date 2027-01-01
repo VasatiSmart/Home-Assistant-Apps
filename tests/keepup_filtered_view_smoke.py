@@ -85,3 +85,79 @@ if __name__ == "__main__":
     test_filtered_view_uses_saved_accent()
     test_filtered_quick_add_omits_unset_date_to_preserve_parser_result()
     print("OK")
+
+
+def test_filtered_url_forwards_include_exclude_and_match_modes() -> None:
+    filtered_js = (GUI / "filtered.js").read_text(encoding="utf-8")
+    main_js = (GUI / "script.js").read_text(encoding="utf-8")
+
+    for parameter in (
+        "tag_match", "person_match", "exclude_tag_ids", "exclude_person_ids",
+        "exclude_tag_match", "exclude_person_match",
+    ):
+        assert f"params.{parameter}" in filtered_js or f"'{parameter}'" in main_js
+        assert f"apiParams.push('{parameter}=" in filtered_js
+
+    assert "data-filter-match=\"${entityKind}_include\"" in main_js
+    assert "data-filter-match=\"${entityKind}_exclude\"" in main_js
+    assert 'option value="any">At least one</option>' in main_js
+    assert 'option value="all">All selected</option>' in main_js
+    assert "data-filter-select=\"include\"" in main_js
+    assert "data-filter-select=\"exclude\"" in main_js
+
+
+def test_creation_date_sort_options_exist_and_filtered_page_preserves_them() -> None:
+    markup = (GUI / "index.html").read_text(encoding="utf-8")
+    main_js = (GUI / "script.js").read_text(encoding="utf-8")
+    filtered_js = (GUI / "filtered.js").read_text(encoding="utf-8")
+
+    assert markup.count('value="created_at_asc"') == 2
+    assert markup.count('value="created_at_desc"') == 2
+    assert "params.append('order_by', filters.orderByValue)" in main_js
+    assert "params.order_by" in filtered_js
+    assert "apiParams.push('order_by=' + encodeURIComponent(params.order_by))" in filtered_js
+
+
+def test_filtered_page_has_no_filter_or_sort_controls() -> None:
+    markup = (GUI / "filtered.html").read_text(encoding="utf-8")
+
+    assert 'id="filtered-order-by"' not in markup
+    assert 'id="filters-panel"' not in markup
+
+
+def test_filter_enhancements_are_compact_and_forwarded_to_filtered_page() -> None:
+    markup = (GUI / "index.html").read_text(encoding="utf-8")
+    main_js = (GUI / "script.js").read_text(encoding="utf-8")
+    filtered_js = (GUI / "filtered.js").read_text(encoding="utf-8")
+    filter_params = (
+        "completed", "due_bucket", "is_recurring", "has_followup", "difficulty",
+        "estimated_hours_min", "estimated_hours_max", "points_min", "points_max",
+    )
+
+    assert markup.count('id="filter-status"') == 1
+    assert markup.count('id="filter-status-mobile"') == 1
+    assert markup.count('id="advanced-filters"') == 1
+    assert markup.count('id="advanced-filters-mobile"') == 1
+    assert markup.count('value="not_recurring"') == 2
+    assert markup.count('value="no_followup"') == 2
+    assert '<details id="advanced-filters" class="advanced-filters">' in markup
+    assert '<details id="advanced-filters-mobile" class="advanced-filters">' in markup
+    assert markup.count('value="due_soonest"') == 2
+    assert markup.count('value="title_asc"') == 2
+    assert markup.count('value="effort_asc"') == 2
+    for parameter in filter_params:
+        assert parameter in main_js
+        assert f"params.{parameter}" in filtered_js or f"'{parameter}'" in filtered_js
+
+
+def test_share_link_serializes_enhanced_filter_values() -> None:
+    main_js = (GUI / "script.js").read_text(encoding="utf-8")
+    share_handler = main_js.split("function shareFilteredView() {", 1)[1].split(
+        "// --- FILTERED VIEW URL PARSING ---", 1
+    )[0]
+
+    for filter_value in (
+        "status", "dueBucket", "isRecurring", "hasFollowup", "difficulty",
+        "estimatedHoursMin", "estimatedHoursMax", "pointsMin", "pointsMax",
+    ):
+        assert f"filters.{filter_value}" in share_handler

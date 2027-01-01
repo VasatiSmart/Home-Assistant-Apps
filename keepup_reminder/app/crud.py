@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session, joinedload
 from . import models, schemas
 from typing import Callable, List, Optional
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from dateutil.rrule import rrulestr
 from sqlalchemy import and_, case, or_
 from sqlalchemy.sql import func
@@ -410,7 +411,7 @@ def _build_due_date_filter(no_due_date: bool, date_start: Optional[datetime], da
         return or_(undated_filter, range_filter)
     return undated_filter if undated_filter is not None else range_filter
 
-def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[int] = None, person_ids: list[int] = None, priority: str = None, order_by: str = None, no_tags: bool = False, no_people: bool = False, no_due_date: bool = False, is_recurring: bool = None, has_followup: bool = None, color: str = None, search: str = None, date_start: 'datetime' = None, date_end: 'datetime' = None, hide_completed: bool = False) -> List[models.Reminder]:
+def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[int] = None, person_ids: list[int] = None, priority: str = None, order_by: str = None, no_tags: bool = False, no_people: bool = False, no_due_date: bool = False, is_recurring: bool = None, has_followup: bool = None, color: str = None, search: str = None, date_start: 'datetime' = None, date_end: 'datetime' = None, hide_completed: bool = False, tag_match: str = "any", person_match: str = "any", exclude_tag_ids: list[int] = None, exclude_person_ids: list[int] = None, exclude_tag_match: str = "any", exclude_person_match: str = "any", completed: Optional[bool] = None, due_bucket: str = None, difficulty: str = None, estimated_hours_min: int = None, estimated_hours_max: int = None, points_min: int = None, points_max: int = None) -> List[models.Reminder]:
     """
     Get a list of reminders, optionally filtered by tag IDs, person IDs, priority, and ordered by a field.
     Now supports filtering by recurrence, follow-up, color, search, and date range.
@@ -423,6 +424,8 @@ def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[in
     """
     tag_ids = tag_ids or []
     person_ids = person_ids or []
+    exclude_tag_ids = exclude_tag_ids or []
+    exclude_person_ids = exclude_person_ids or []
     
     # Start with base query and eager load related entities
     query = db.query(models.Reminder).options(
@@ -431,17 +434,30 @@ def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[in
     )
     
     # Apply filters efficiently
-    if tag_ids:
-        query = query.filter(models.Reminder.tags.any(models.Tag.id.in_(tag_ids)))
-    if person_ids:
-        query = query.filter(models.Reminder.people.any(models.Person.id.in_(person_ids)))
+    # Apply include/exclude selections. “All” means every selected entity must be
+    # associated; for exclusion, only reminders matching every excluded entity are removed.
+    def apply_entity_filter(query, relationship, entity, ids, match, exclude=False):
+        if not ids:
+            return query
+        if match == "all":
+            condition = and_(*(relationship.any(entity.id == entity_id) for entity_id in ids))
+            return query.filter(~condition if exclude else condition)
+        condition = relationship.any(entity.id.in_(ids))
+        return query.filter(~condition if exclude else condition)
+
+    query = apply_entity_filter(query, models.Reminder.tags, models.Tag, tag_ids, tag_match)
+    query = apply_entity_filter(query, models.Reminder.people, models.Person, person_ids, person_match)
+    query = apply_entity_filter(query, models.Reminder.tags, models.Tag, exclude_tag_ids, exclude_tag_match, exclude=True)
+    query = apply_entity_filter(query, models.Reminder.people, models.Person, exclude_person_ids, exclude_person_match, exclude=True)
     if priority:
         query = query.filter(models.Reminder.priority == priority)
     if no_tags:
         query = query.filter(~models.Reminder.tags.any())
     if no_people:
         query = query.filter(~models.Reminder.people.any())
-    if hide_completed:
+    if completed is not None:
+        query = query.filter(models.Reminder.completed == completed)
+    elif hide_completed:
         query = query.filter(models.Reminder.completed == False)
     
     # --- New filters ---
@@ -454,6 +470,16 @@ def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[in
             query = query.filter((models.Reminder.follow_up_interval_minutes == None) & (models.Reminder.follow_up_duration_minutes == None))
     if color:
         query = query.filter(models.Reminder.color == color)
+    if difficulty:
+        query = query.filter(models.Reminder.difficulty == difficulty.strip().lower())
+    if estimated_hours_min is not None:
+        query = query.filter(models.Reminder.estimated_hours >= estimated_hours_min)
+    if estimated_hours_max is not None:
+        query = query.filter(models.Reminder.estimated_hours <= estimated_hours_max)
+    if points_min is not None:
+        query = query.filter(models.Reminder.points >= points_min)
+    if points_max is not None:
+        query = query.filter(models.Reminder.points <= points_max)
     if search:
         search_term = f"%{search}%"
         query = query.filter(
@@ -464,6 +490,28 @@ def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[in
     due_date_filter = _build_due_date_filter(no_due_date, date_start, date_end)
     if due_date_filter is not None:
         query = query.filter(due_date_filter)
+    if due_bucket:
+        now_utc = datetime.now(timezone.utc)
+        if due_bucket == "overdue":
+            query = query.filter(models.Reminder.completed.is_(False), models.Reminder.due_date < now_utc)
+        elif due_bucket == "today":
+            timezone_name = get_user_configured_timezone()
+            try:
+                local_zone = ZoneInfo(timezone_name)
+            except (ZoneInfoNotFoundError, ValueError):
+                local_zone = ZoneInfo("UTC")
+            local_start = now_utc.astimezone(local_zone).replace(hour=0, minute=0, second=0, microsecond=0)
+            local_end = local_start + timedelta(days=1)
+            query = query.filter(
+                models.Reminder.due_date >= local_start.astimezone(timezone.utc),
+                models.Reminder.due_date < local_end.astimezone(timezone.utc),
+            )
+        elif due_bucket == "next_7_days":
+            query = query.filter(
+                models.Reminder.completed.is_(False),
+                models.Reminder.due_date >= now_utc,
+                models.Reminder.due_date <= now_utc + timedelta(days=7),
+            )
     
     # --- Ordering ---
     if order_by:
@@ -487,10 +535,34 @@ def get_reminders(db: Session, skip: int = 0, limit: int = 100, tag_ids: list[in
                     (models.Reminder.priority == 'high', 3)
                 ).asc()
             )
-        elif order_by == 'created_at':
+        elif order_by == 'created_at_asc':
+            query = query.order_by(models.Reminder.created_at.asc())
+        elif order_by in {'created_at', 'created_at_desc'}:
             query = query.order_by(models.Reminder.created_at.desc())
         elif order_by == 'completed_at':
             query = query.order_by(models.Reminder.completed_at.desc().nullslast())
+        elif order_by == 'title_asc':
+            query = query.order_by(func.lower(models.Reminder.title).asc())
+        elif order_by == 'title_desc':
+            query = query.order_by(func.lower(models.Reminder.title).desc())
+        elif order_by == 'effort_asc':
+            query = query.order_by(models.Reminder.estimated_hours.asc().nullslast())
+        elif order_by == 'effort_desc':
+            query = query.order_by(models.Reminder.estimated_hours.desc().nullslast())
+        elif order_by == 'points_asc':
+            query = query.order_by(models.Reminder.points.asc().nullslast())
+        elif order_by == 'points_desc':
+            query = query.order_by(models.Reminder.points.desc().nullslast())
+        elif order_by == 'tag':
+            first_tag_name = db.query(func.min(models.Tag.name)).join(
+                models.reminder_tags, models.reminder_tags.c.tag_id == models.Tag.id
+            ).filter(models.reminder_tags.c.reminder_id == models.Reminder.id).correlate(models.Reminder).scalar_subquery()
+            query = query.order_by(func.lower(first_tag_name).asc().nullslast())
+        elif order_by == 'person':
+            first_person_name = db.query(func.min(models.Person.name)).join(
+                models.reminder_people, models.reminder_people.c.person_id == models.Person.id
+            ).filter(models.reminder_people.c.reminder_id == models.Reminder.id).correlate(models.Reminder).scalar_subquery()
+            query = query.order_by(func.lower(first_person_name).asc().nullslast())
         elif order_by == 'random':
             query = query.order_by(func.random())
         else:

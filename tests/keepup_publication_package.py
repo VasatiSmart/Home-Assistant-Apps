@@ -73,8 +73,8 @@ def test_all_blueprint_urls_point_to_the_exact_shipped_paths():
         pass
     InputLoader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
     paths = sorted(BLUEPRINTS.rglob("*.yaml"))
-    assert len(paths) == 9
-    assert sum("DEPRECIATED" not in path.parts for path in paths) == 9
+    assert len(paths) == 10
+    assert sum("DEPRECIATED" not in path.parts for path in paths) == 10
     for path in paths:
         document = yaml.load(path.read_text(), Loader=InputLoader)
         relative = path.relative_to(REPOSITORIES[2]).as_posix()

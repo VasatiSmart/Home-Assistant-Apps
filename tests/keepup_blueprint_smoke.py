@@ -55,9 +55,9 @@ def test_mobile_completion_action_preserves_notification_occurrence() -> None:
     text = (BLUEPRINT_DIR / "keepup_mobile_due_reminder_notifications.yaml").read_text(
         encoding="utf-8"
     )
-    assert text.count('action: "COMPLETE_REMINDER_{{') == 2
+    assert text.count('action: "KEEPUP_ACTION_{{ mobile_action_scope }}_COMPLETE_') == 2
     assert "dict()).due_date }}" in text
-    assert "action.replace('COMPLETE_REMINDER_', '').split('_')[1]" in text
+    assert "action.replace('KEEPUP_ACTION_' ~ mobile_action_scope ~ '_COMPLETE_', '', 1)" in text
     assert 'expected_due_date: "{{ expected_due_date }}"' in text
 
 
@@ -68,13 +68,14 @@ def test_filtered_mobile_completion_preserves_the_notified_occurrence() -> None:
     path = BLUEPRINT_DIR / "keepup_mobile_filtered_notifications.yaml"
     text = path.read_text(encoding="utf-8")
     document = yaml.load(text, Loader=BlueprintLoader)
-    assert 'action: "COMPLETE_REMINDER_{{' in text
+    assert 'action: "KEEPUP_ACTION_{{ mobile_action_scope }}_COMPLETE_' in text
     assert "trigger.event.data if trigger.platform == 'event' and trigger.event else dict()).due_date | default('', true) }}" in text
     assert "repeat.item.due_date | default('', true) }}" in text
     assert 'expected_due_date: "{{ expected_due_date }}"' in text
-    assert "action.replace('COMPLETE_REMINDER_', '').split('_', 1)[0]" in text
+    assert "action.replace('KEEPUP_ACTION_' ~ mobile_action_scope ~ '_COMPLETE_', '', 1)" in text
 
-    action = "COMPLETE_REMINDER_42_2026-12-21T09:00:00-06:00"
+    mobile_action_scope = "automation_keepup_mobile_filtered"
+    action = f"KEEPUP_ACTION_{mobile_action_scope}_COMPLETE_42_2026-12-21T09:00:00-06:00"
     trigger = SimpleNamespace(
         platform="event",
         event=SimpleNamespace(
@@ -84,21 +85,21 @@ def test_filtered_mobile_completion_preserves_the_notified_occurrence() -> None:
     )
     env = jinja2.Environment()
     reminder_id = env.from_string(document["variables"]["reminder_id"]).render(
-        trigger=trigger, mobile_action_text=action
+        trigger=trigger, mobile_action_text=action, mobile_action_scope=mobile_action_scope
     ).strip()
     expected_due_date = env.from_string(document["variables"]["expected_due_date"]).render(
-        trigger=trigger, mobile_action_text=action
+        trigger=trigger, mobile_action_text=action, mobile_action_scope=mobile_action_scope
     ).strip()
     assert reminder_id == "42"
     assert expected_due_date == "2026-12-21T09:00:00-06:00"
 
-    no_date_action = "COMPLETE_REMINDER_43_"
+    no_date_action = f"KEEPUP_ACTION_{mobile_action_scope}_COMPLETE_43_"
     trigger.event.data["action"] = no_date_action
     assert env.from_string(document["variables"]["reminder_id"]).render(
-        trigger=trigger, mobile_action_text=no_date_action
+        trigger=trigger, mobile_action_text=no_date_action, mobile_action_scope=mobile_action_scope
     ).strip() == "43"
     assert env.from_string(document["variables"]["expected_due_date"]).render(
-        trigger=trigger, mobile_action_text=no_date_action
+        trigger=trigger, mobile_action_text=no_date_action, mobile_action_scope=mobile_action_scope
     ).strip() == ""
 
 
@@ -172,8 +173,8 @@ def test_assist_completion_requires_the_announced_occurrence_timestamp() -> None
     )
     assert 'occurrence {{ (trigger.event.data' in text
     assert "words[loop.index0 + 1]" in text
-    assert 'expected_due_date: "{{ expected_due_date }}"' in text
-    assert "expected_due_date != ''" in text
+    assert 'expected_due_date: "{{ expected_due_date | trim }}"' in text
+    assert "trigger.platform == 'conversation'" in text
 
 
 def test_assist_tutorial_speech_can_be_disabled_without_changing_actions() -> None:
@@ -514,3 +515,454 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def test_dynamic_person_and_tag_entity_selectors_feed_blueprint_filters() -> None:
+    for name in (
+        "keepup_assist_reminder_list.yaml",
+        "keepup_mobile_filtered_notifications.yaml",
+        "keepup_scheduled_reminder_report.yaml",
+        "keepup_mobile_due_reminder_notifications.yaml",
+        "keepup_assist_due_announcements.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        assert document["blueprint"]["homeassistant"]["min_version"] == "2026.8.0"
+        inputs = document["blueprint"]["input"]
+        person_selector = inputs["person_entities"]["selector"]["entity"]
+        tag_selector = inputs["tag_entities"]["selector"]["entity"]
+
+        assert person_selector["multiple"] is True
+        assert person_selector["filter"] == [
+            {"domain": "sensor", "integration": "keepup_reminder", "device": {"model": "KeepUp Person Filter"}}
+        ]
+        assert tag_selector["multiple"] is True
+        assert tag_selector["filter"] == [
+            {"domain": "sensor", "integration": "keepup_reminder", "device": {"model": "KeepUp Tag Filter"}}
+        ]
+
+        variables = document["variables"]
+        assert "keepup_name" in str(variables["person_names"])
+        assert "keepup_name" in str(variables["tag_names"])
+        if "person_filter" in variables:
+            assert "keepup_id" in str(variables["person_filter"])
+            assert "keepup_id" in str(variables["tag_filter"])
+        assert inputs["person_names"]["visible"] == [{"field": "show_legacy_name_filters", "value": True}]
+        assert inputs["tag_names"]["visible"] == [{"field": "show_legacy_name_filters", "value": True}]
+
+
+def test_dynamic_filter_templates_render_entity_ids_and_names_without_whitespace() -> None:
+    import jinja2
+
+    attributes = {
+        "sensor.keepup_person_filter_alex": {"keepup_id": 17, "keepup_name": "Alex"},
+        "sensor.keepup_person_filter_blair": {"keepup_id": 19, "keepup_name": "Blair"},
+        "sensor.keepup_tag_filter_work": {"keepup_id": 23, "keepup_name": "Work"},
+    }
+    environment = jinja2.Environment()
+    environment.globals["state_attr"] = lambda entity_id, key: attributes.get(entity_id, {}).get(key)
+    environment.globals["has_value"] = lambda entity_id: entity_id in attributes
+
+    for name in (
+        "keepup_assist_reminder_list.yaml",
+        "keepup_mobile_filtered_notifications.yaml",
+        "keepup_scheduled_reminder_report.yaml",
+        "keepup_mobile_due_reminder_notifications.yaml",
+        "keepup_assist_due_announcements.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        variables = document["variables"]
+        context = {
+            "person_entities": ["sensor.keepup_person_filter_alex", "sensor.keepup_person_filter_blair"],
+            "tag_entities": ["sensor.keepup_tag_filter_work"],
+            "legacy_person_names": "Old Person",
+            "legacy_tag_names": "Old Tag",
+        }
+        rendered = {
+            key: environment.from_string(variables[key]).render(context)
+            for key in ("person_names", "tag_names")
+        }
+        if "person_filter" in variables:
+            rendered["person_filter"] = environment.from_string(variables["person_filter"]).render(context)
+            rendered["tag_filter"] = environment.from_string(variables["tag_filter"]).render(context)
+
+        assert rendered["person_names"] == "Alex,Blair"
+        assert rendered["tag_names"] == "Work"
+        if "person_filter" in variables:
+            assert rendered["person_filter"] == "17,19"
+            assert rendered["tag_filter"] == "23"
+        context["person_entities"] = ["sensor.keepup_person_filter_deleted"]
+        context["tag_entities"] = ["sensor.keepup_tag_filter_deleted"]
+        if "person_filter" in variables:
+            assert environment.from_string(variables["person_filter"]).render(context) == "Old Person"
+            assert environment.from_string(variables["tag_filter"]).render(context) == "Old Tag"
+        else:
+            assert environment.from_string(variables["person_names"]).render(context) == "Old Person"
+            assert environment.from_string(variables["tag_names"]).render(context) == "Old Tag"
+
+
+def test_mobile_notification_actions_are_isolated_per_automation_instance() -> None:
+    import jinja2
+    from types import SimpleNamespace
+
+    names = (
+        "keepup_mobile_due_reminder_notifications.yaml",
+        "keepup_mobile_filtered_notifications.yaml",
+    )
+    env = jinja2.Environment()
+
+    def collect_action_templates(value: object) -> list[str]:
+        found: list[str] = []
+        if isinstance(value, dict):
+            notification_actions = value.get("actions")
+            if isinstance(notification_actions, list):
+                found.extend(
+                    item["action"]
+                    for item in notification_actions
+                    if isinstance(item, dict)
+                    and isinstance(item.get("action"), str)
+                    and item["action"].startswith("KEEPUP_ACTION_")
+                )
+            for child in value.values():
+                found.extend(collect_action_templates(child))
+        elif isinstance(value, list):
+            for child in value:
+                found.extend(collect_action_templates(child))
+        return found
+
+    def collect_route_conditions(value: object) -> list[str]:
+        found: list[str] = []
+        if isinstance(value, dict):
+            template = value.get("value_template")
+            if value.get("condition") == "template" and isinstance(template, str) and "mobile_action_text.startswith" in template:
+                found.append(template)
+            for child in value.values():
+                found.extend(collect_route_conditions(child))
+        elif isinstance(value, list):
+            for child in value:
+                found.extend(collect_route_conditions(child))
+        return found
+
+    for name in names:
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        variables = document["variables"]
+        assert "mobile_action_scope" in variables, name
+        scope_template = env.from_string(variables["mobile_action_scope"])
+        contexts = [
+            {"this": SimpleNamespace(entity_id="automation.keepup_due_primary")},
+            {"this": SimpleNamespace(entity_id="automation.keepup_due_secondary")},
+        ]
+        scopes = [scope_template.render(**context).strip() for context in contexts]
+        assert scopes[0] != scopes[1], name
+
+        trigger = SimpleNamespace(
+            platform="event",
+            event=SimpleNamespace(
+                event_type="keepup_reminder_reminder_due",
+                data={"id": 42, "due_date": "2026-12-21T09:00:00-06:00"},
+            ),
+        )
+        repeat = SimpleNamespace(item={"id": 42, "due_date": "2026-12-21T09:00:00-06:00"})
+        action_templates = collect_action_templates(document["action"])
+        route_conditions = collect_route_conditions(document["action"])
+        assert action_templates, name
+        assert len(action_templates) == 6, name
+        assert len(route_conditions) == 3, name
+
+        for scope in scopes:
+            context = {
+                "mobile_action_scope": scope,
+                "trigger": trigger,
+                "repeat": repeat,
+            }
+            for template in action_templates:
+                action = env.from_string(template).render(**context)
+                assert scope in action, (name, action)
+                action_trigger = SimpleNamespace(
+                    platform="event",
+                    event=SimpleNamespace(
+                        event_type="mobile_app_notification_action",
+                        data={"action": action},
+                    ),
+                )
+                for receiving_scope in scopes:
+                    reminder_id = env.from_string(variables["reminder_id"]).render(
+                        trigger=action_trigger,
+                        mobile_action_text=action,
+                        mobile_action_scope=receiving_scope,
+                    ).strip()
+                    assert (reminder_id == "42") == (receiving_scope == scope), (
+                        name,
+                        action,
+                        receiving_scope,
+                        reminder_id,
+                    )
+                    expected_due_date = env.from_string(variables["expected_due_date"]).render(
+                        trigger=action_trigger,
+                        mobile_action_text=action,
+                        mobile_action_scope=receiving_scope,
+                    ).strip()
+                    matched_routes = [
+                        env.from_string(condition).render(
+                            trigger=action_trigger,
+                            mobile_action_text=action,
+                            mobile_action_scope=receiving_scope,
+                            reminder_id=reminder_id,
+                            expected_due_date=expected_due_date,
+                        ).strip().lower() == "true"
+                        for condition in route_conditions
+                    ]
+                    assert sum(matched_routes) == (1 if receiving_scope == scope else 0), (
+                        name,
+                        action,
+                        receiving_scope,
+                        matched_routes,
+                    )
+
+        legacy_action = "POSTPONE_REMINDER_1_42"
+        assert env.from_string(variables["reminder_id"]).render(
+            trigger=SimpleNamespace(
+                platform="event",
+                event=SimpleNamespace(
+                    event_type="mobile_app_notification_action",
+                    data={"action": legacy_action},
+                ),
+            ),
+            mobile_action_text=legacy_action,
+            mobile_action_scope=scopes[0],
+        ).strip() == "unknown", name
+
+
+def test_mobile_notification_tags_are_isolated_per_automation_instance() -> None:
+    for name in (
+        "keepup_mobile_due_reminder_notifications.yaml",
+        "keepup_mobile_filtered_notifications.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        variables = document["variables"]
+        assert "mobile_action_scope" in variables, name
+        assert "mobile_action_scope" in variables["notification_tag_prefix"], name
+
+        def collect_tags(value: object) -> list[str]:
+            found: list[str] = []
+            if isinstance(value, dict):
+                if isinstance(value.get("tag"), str):
+                    found.append(value["tag"])
+                for child in value.values():
+                    found.extend(collect_tags(child))
+            elif isinstance(value, list):
+                for child in value:
+                    found.extend(collect_tags(child))
+            return found
+
+        tags = collect_tags(document["action"])
+        assert tags, name
+        assert all("mobile_action_scope" in tag or "notification_tag_prefix" in tag for tag in tags), (name, tags)
+
+
+def test_response_event_ids_are_scoped_per_automation() -> None:
+    import jinja2
+    from types import SimpleNamespace
+
+    environment = jinja2.Environment()
+    for name in (
+        "keepup_assist_reminder_list.yaml",
+        "keepup_mobile_filtered_notifications.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        variables = document["variables"]
+        assert "event_action_scope" in variables
+        assert "this.entity_id" in variables["event_action_scope"], name
+        assert "event_action_scope" in variables["scoped_event_action_id"], name
+        def scoped_id(entity_id: str) -> str:
+            scope = environment.from_string(variables["event_action_scope"]).render(
+                this=SimpleNamespace(entity_id=entity_id)
+            )
+            return environment.from_string(variables["scoped_event_action_id"]).render(
+                event_action_scope=scope,
+                event_action_id="same_base",
+            ).strip()
+
+        assert scoped_id("automation.first") != scoped_id("automation.second"), name
+        description = document["blueprint"]["input"]["event_action_id"]["description"].lower()
+        assert "legacy events without an id are still accepted" not in description, name
+
+
+def test_assist_voice_commands_route_by_selected_satellite() -> None:
+    import jinja2
+
+    def walk_dicts(value: object):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk_dicts(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk_dicts(child)
+
+    for name in (
+        "keepup_assist_due_announcements.yaml",
+        "keepup_assist_reminder_list.yaml",
+        "keepup_assist_add_reminder.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        triggers = document["trigger"]
+        if name != "keepup_assist_add_reminder.yaml":
+            assert not any(
+                isinstance(trigger, dict) and trigger.get("event_type") == "assist_command"
+                for trigger in triggers
+            ), name
+        assert any(
+            isinstance(trigger, dict)
+            and trigger.get("platform") == "conversation"
+            and "command" in trigger
+            for trigger in triggers
+        ), name
+        assert "assist_command_satellites" in document["blueprint"]["input"], name
+        source_selector = document["blueprint"]["input"]["assist_command_satellites"]["selector"]["entity"]
+        assert source_selector["multiple"] is True
+        assert source_selector["filter"] == [{"domain": "assist_satellite"}]
+        assert document["blueprint"]["input"]["assist_command_satellites"]["default"] == []
+        assert "assist_command_satellites" in str(document.get("variables", {})) + str(document["action"]), name
+        assert "trigger.satellite_id" in str(document.get("variables", {})) + str(document["action"]), name
+
+        environment = jinja2.Environment()
+        source_template = (
+            document["variables"].get("assist_command_source_matches")
+            if "assist_command_source_matches" in document.get("variables", {})
+            else next(
+                value["value_template"]
+                for value in walk_dicts(document["action"])
+                if value.get("condition") == "template" and "trigger.satellite_id" in str(value.get("value_template", ""))
+            )
+        )
+        selected = ["assist_satellite.kitchen"]
+        assert environment.from_string(source_template).render(
+            trigger=type("Trigger", (), {"satellite_id": selected[0]})(),
+            assist_command_satellites=selected,
+        ).strip().lower() in {"true", "true\n"}, name
+        assert environment.from_string(source_template).render(
+            trigger=type("Trigger", (), {"satellite_id": "assist_satellite.office"})(),
+            assist_command_satellites=selected,
+        ).strip().lower() in {"false", "false\n"}, name
+        assert environment.from_string(source_template).render(
+            trigger=type("Trigger", (), {"satellite_id": ""})(),
+            assist_command_satellites=[],
+        ).strip().lower() in {"", "false", "false\n"}, name
+
+
+def test_text_assist_uses_a_single_dedicated_command_router() -> None:
+    import jinja2
+
+    router_path = BLUEPRINT_DIR / "keepup_assist_text_command_router.yaml"
+    router = yaml.load(router_path.read_text(encoding="utf-8"), Loader=BlueprintLoader)
+    commands = [trigger["command"] for trigger in router["trigger"] if trigger.get("platform") == "conversation"]
+
+    assert set(commands) == {
+        "Remind {Reminder}",
+        "Update reminder {Reply}",
+        "Complete reminder {reminder_command}",
+        "Postpone reminder {reminder_command}",
+    }
+    assert "install exactly one" in router["blueprint"]["description"].lower()
+    source_expression = router["condition"][0]["value_template"][2:-2].strip()
+    source_matches = jinja2.Environment().compile_expression(source_expression)
+    assert source_matches(trigger=type("Trigger", (), {"satellite_id": ""})()) is True
+    assert source_matches(trigger=type("Trigger", (), {"satellite_id": "assist_satellite.office"})()) is False
+    assert "register_followup" in str(router["action"])
+
+    occurrence = "2026-12-30T09:00:00-06:00"
+    reminder_command = f"42 occurrence {occurrence}"
+    trigger = type(
+        "Trigger",
+        (),
+        {"slots": {"reminder_command": reminder_command}},
+    )()
+    variables = router["variables"]
+    assert jinja2.Environment().from_string(variables["reminder_id"]).render(
+        reminder_command=reminder_command,
+    ).strip() == "42"
+    assert jinja2.Environment().from_string(variables["expected_due_date"]).render(
+        reminder_command=reminder_command,
+        trigger=trigger,
+    ).strip() == occurrence
+
+
+def test_assist_reminder_list_completion_passes_the_requested_occurrence() -> None:
+    import jinja2
+
+    document = yaml.load(
+        (BLUEPRINT_DIR / "keepup_assist_reminder_list.yaml").read_text(encoding="utf-8"),
+        Loader=BlueprintLoader,
+    )
+    variables = document["variables"]
+    assert "expected_due_date" in variables
+    def walk(value: object):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    completion = next(
+        item
+        for item in walk(document["action"])
+        if item.get("service") == "keepup_reminder.manage_reminder"
+        and item.get("data", {}).get("action") == "complete"
+    )
+    assert completion["data"]["expected_due_date"] == "{{ expected_due_date | trim }}"
+
+    sentence = "Complete reminder 42 occurrence 2026-12-30T09:00:00-06:00"
+    trigger = type(
+        "Trigger",
+        (),
+        {"platform": "conversation", "sentence": sentence},
+    )()
+    rendered = jinja2.Environment().from_string(variables["expected_due_date"]).render(
+        trigger=trigger,
+        voice_command_text=sentence,
+    ).strip()
+    assert rendered == "2026-12-30T09:00:00-06:00"
+
+
+def test_all_remaining_notification_tags_include_instance_scope() -> None:
+    for name in (
+        "keepup_overdue_reminder_escalation.yaml",
+        "keepup_scheduled_reminder_report.yaml",
+    ):
+        document = yaml.load((BLUEPRINT_DIR / name).read_text(encoding="utf-8"), Loader=BlueprintLoader)
+        variables = document["variables"]
+        prefix_template = variables.get("scoped_notification_tag_prefix", variables.get("notification_tag_prefix", ""))
+        assert "notification_instance_scope" in str(prefix_template), name
+
+        def tags(value: object) -> list[str]:
+            if isinstance(value, dict):
+                found = [value["tag"]] if isinstance(value.get("tag"), str) else []
+                return found + [tag for child in value.values() for tag in tags(child)]
+            if isinstance(value, list):
+                return [tag for child in value for tag in tags(child)]
+            return []
+
+        found = tags(document["action"])
+        assert found, name
+        assert all("notification_instance_scope" in tag or "notification_tag_prefix" in tag for tag in found), (name, found)
+
+
+def test_calendar_import_identity_includes_automation_instance() -> None:
+    document = yaml.load((BLUEPRINT_DIR / "keepup_calendar_event_import.yaml").read_text(encoding="utf-8"), Loader=BlueprintLoader)
+    variables = document["variables"]
+    assert "calendar_import_scope" in variables
+    assert "this.entity_id" in variables["calendar_import_scope"]
+    assert "calendar_import_scope" in variables["scoped_external_source"]
+    def collect_values(value: object, key: str) -> list[object]:
+        if isinstance(value, dict):
+            found = [value[key]] if key in value else []
+            return found + [item for child in value.values() for item in collect_values(child, key)]
+        if isinstance(value, list):
+            return [item for child in value for item in collect_values(child, key)]
+        return []
+
+    external_sources = collect_values(document["action"], "external_source")
+    assert external_sources.count("{{ scoped_external_source }}") == 2
+    assert "{{ source_calendar }}" in collect_values(document["action"], "legacy_external_source")
