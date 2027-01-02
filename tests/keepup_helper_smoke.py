@@ -369,6 +369,87 @@ def test_resolve_entity_references():
     assert missing == []
 
 
+def test_merge_entity_references_keeps_configured_assignments_and_deduplicates():
+    helpers = load_helpers()
+    merged = helpers.merge_entity_references(
+        ["Maya", "work"],
+        "maya, family",
+    )
+    assert merged == ["Maya", "work", "family"]
+    resolved, missing = helpers.resolve_entity_references(
+        merged,
+        [
+            {"id": 4, "name": "Maya"},
+            {"id": 5, "name": "Work"},
+            {"id": 6, "name": "Family"},
+        ],
+    )
+    assert resolved == [4, 5, 6]
+    assert missing == []
+
+
+def test_apply_reminder_assignments_merges_configured_and_spoken_values():
+    helpers = load_helpers()
+    reminder, missing_people, missing_tags = helpers.apply_reminder_assignments(
+        {"title": "Buy milk", "person_ids": (1, 2), "tag_ids": 7},
+        3,
+        (8, 9),
+        [
+            {"id": 1, "name": "Stephen"},
+            {"id": 2, "name": "Maya"},
+            {"id": 3, "name": "Jamie"},
+        ],
+        [
+            {"id": 7, "name": "shopping"},
+            {"id": 8, "name": "family"},
+            {"id": 9, "name": "urgent"},
+        ],
+    )
+    assert reminder["person_ids"] == [1, 2, 3]
+    assert reminder["tag_ids"] == [7, 8, 9]
+    assert missing_people == []
+    assert missing_tags == []
+
+
+def test_apply_reminder_assignments_reports_unknown_configuration():
+    helpers = load_helpers()
+    reminder, missing_people, missing_tags = helpers.apply_reminder_assignments(
+        {"title": "Buy milk"},
+        "Unknown person",
+        "unknown tag",
+        [],
+        [],
+    )
+    assert reminder["person_ids"] == []
+    assert reminder["tag_ids"] == []
+    assert missing_people == ["Unknown person"]
+    assert missing_tags == ["unknown tag"]
+
+
+def test_assist_create_service_uses_keepup_person_and_tag_entity_pickers():
+    integration_source = INTEGRATION_INIT_PATH.read_text(encoding="utf-8")
+    service_source = (INTEGRATION_INIT_PATH.parent / "services.yaml").read_text(encoding="utf-8")
+    blueprint_source = (
+        ROOT
+        / "../Keepup-Reminder-Home-Assistant-Blueprints/blueprints/automation/keepup_reminder/keepup_assist_add_reminder.yaml"
+    ).read_text(encoding="utf-8")
+    assert 'vol.Optional("person_ids", default=[]): vol.Any(list, tuple, cv.string, int)' in integration_source
+    assert 'vol.Optional("tag_ids", default=[]): vol.Any(list, tuple, cv.string, int)' in integration_source
+    assert 'apply_reminder_assignments(' in integration_source
+    assert "person_entities:" in blueprint_source
+    assert "tag_entities:" in blueprint_source
+    assert 'integration: keepup_reminder' in blueprint_source
+    assert 'model: "Person"' in blueprint_source
+    assert 'model: "Tag"' in blueprint_source
+    assert "state_attr(entity_id, 'keepup_id')" in blueprint_source
+    assert 'person_ids: "{{ assigned_person_ids }}"' in blueprint_source
+    assert 'tag_ids: "{{ assigned_tag_ids }}"' in blueprint_source
+    assert "person_ids:" in service_source
+    assert "tag_ids:" in service_source
+    assert 'default_people' not in blueprint_source
+    assert 'default_tags' not in blueprint_source
+
+
 def test_entry_options_override_original_data():
     helpers = load_helpers()
     entry = types.SimpleNamespace(
@@ -520,6 +601,10 @@ def main():
     test_fetch_all_reminders_strict_mode_reports_http_errors()
     test_fetch_all_reminders_paginates()
     test_resolve_entity_references()
+    test_merge_entity_references_keeps_configured_assignments_and_deduplicates()
+    test_apply_reminder_assignments_merges_configured_and_spoken_values()
+    test_apply_reminder_assignments_reports_unknown_configuration()
+    test_assist_create_service_uses_keepup_person_and_tag_entity_pickers()
     test_entry_options_override_original_data()
     test_reminder_assignment_shapes()
     test_calendar_partial_updates_preserve_unmentioned_metadata()

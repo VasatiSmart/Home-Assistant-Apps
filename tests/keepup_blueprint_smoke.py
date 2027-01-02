@@ -885,14 +885,17 @@ def test_assist_voice_commands_route_by_selected_satellite() -> None:
         assert environment.from_string(source_template).render(
             trigger=type("Trigger", (), {"satellite_id": selected[0]})(),
             assist_command_satellites=selected,
+            assist_command_devices=[],
         ).strip().lower() in {"true", "true\n"}, name
         assert environment.from_string(source_template).render(
             trigger=type("Trigger", (), {"satellite_id": "assist_satellite.office"})(),
             assist_command_satellites=selected,
+            assist_command_devices=[],
         ).strip().lower() in {"false", "false\n"}, name
         assert environment.from_string(source_template).render(
             trigger=type("Trigger", (), {"satellite_id": ""})(),
             assist_command_satellites=[],
+            assist_command_devices=[],
         ).strip().lower() in {"", "false", "false\n"}, name
 
 
@@ -912,8 +915,19 @@ def test_text_assist_uses_a_single_dedicated_command_router() -> None:
     assert "install exactly one" in router["blueprint"]["description"].lower()
     source_expression = router["condition"][0]["value_template"][2:-2].strip()
     source_matches = jinja2.Environment().compile_expression(source_expression)
-    assert source_matches(trigger=type("Trigger", (), {"satellite_id": ""})()) is True
-    assert source_matches(trigger=type("Trigger", (), {"satellite_id": "assist_satellite.office"})()) is False
+    assert source_matches(trigger=type("Trigger", (), {"satellite_id": "", "id": "text_add_reminder"})()) is True
+    assert source_matches(
+        trigger=type("Trigger", (), {"satellite_id": "assist_satellite.office", "id": "text_add_reminder"})(),
+    ) is False
+    assert source_matches(
+        trigger=type("Trigger", (), {"satellite_id": "", "device_id": "mobile-device-1", "id": "text_add_reminder"})(),
+    ) is False
+    assert source_matches(
+        trigger=type("Trigger", (), {"satellite_id": "", "device_id": "mobile-device-1", "id": "text_update_reminder"})(),
+    ) is False
+    assert source_matches(
+        trigger=type("Trigger", (), {"satellite_id": "", "device_id": "mobile-device-1", "id": "text_complete_reminder"})(),
+    ) is True
     assert "register_followup" in str(router["action"])
 
     occurrence = "2026-12-30T09:00:00-06:00"
@@ -931,6 +945,57 @@ def test_text_assist_uses_a_single_dedicated_command_router() -> None:
         reminder_command=reminder_command,
         trigger=trigger,
     ).strip() == occurrence
+
+
+def test_add_assist_accepts_selected_mobile_device_ids() -> None:
+    import jinja2
+
+    def walk_dicts(value: object):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk_dicts(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk_dicts(child)
+
+    document = yaml.load(
+        (BLUEPRINT_DIR / "keepup_assist_add_reminder.yaml").read_text(encoding="utf-8"),
+        Loader=BlueprintLoader,
+    )
+    device_input = document["blueprint"]["input"]["assist_command_devices"]
+    device_selector = device_input["selector"]["device"]
+    assert device_selector["multiple"] is True
+    assert device_selector["filter"] == [{"integration": "mobile_app"}]
+    assert device_input["default"] == []
+
+    rendered_conditions = [
+        item["value_template"]
+        for item in walk_dicts(document["action"])
+        if item.get("condition") == "template"
+        and "assist_command_devices" in str(item.get("value_template", ""))
+    ]
+    assert len(rendered_conditions) == 2
+    environment = jinja2.Environment()
+    selected_satellites = ["assist_satellite.kitchen"]
+    selected_devices = ["mobile-device-1"]
+    for condition in rendered_conditions:
+        source_matches = environment.compile_expression(condition[2:-2].strip())
+        assert source_matches(
+            trigger=type("Trigger", (), {"satellite_id": "", "device_id": "mobile-device-1"})(),
+            assist_command_satellites=selected_satellites,
+            assist_command_devices=selected_devices,
+        ) is True
+        assert source_matches(
+            trigger=type("Trigger", (), {"satellite_id": "", "device_id": "mobile-device-2"})(),
+            assist_command_satellites=selected_satellites,
+            assist_command_devices=selected_devices,
+        ) is False
+        assert source_matches(
+            trigger=type("Trigger", (), {"satellite_id": "assist_satellite.kitchen", "device_id": ""})(),
+            assist_command_satellites=selected_satellites,
+            assist_command_devices=selected_devices,
+        ) is True
 
 
 def test_assist_reminder_list_completion_passes_the_requested_occurrence() -> None:
